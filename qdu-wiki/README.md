@@ -197,6 +197,7 @@ node shared/build.mjs wiki
 - 词条数据是构建时快照，主仓更新后需重新构建上传；
 - 压平后的提示块正文按句末切分，极少数多句提示会把后续句子还原为正文，内容不丢失；
 - 评论/投稿依赖 Supabase，弱网首次连接可能较慢；
+- 投稿照片压缩后以 base64 存入 `wall_posts.resource.image`（单张约 ≤140 KB），属于公共社区内容，请勿上传证件、联系方式等敏感信息；
 - `getAppPosts` / `getPostComments` 每页最多 10 条，社区贴吧 tab 不做无限滚动；
 - `checkUser` 为服务端接口，前端无法调用；社区写入依赖 Supabase RLS；
 - 海报使用 Canvas 本地生成，部分机型保存图片需端内 `saveImage` 能力；

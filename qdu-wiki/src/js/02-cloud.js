@@ -362,9 +362,11 @@ const Rank = {
     clearTimeout(this.timer);
     this.timer = setTimeout(async () => {
       try {
+        const cs = contribScore();
+        const lv = contribLevel(cs);
         await TB.callAsync('addRankRecord', {
           score: score,
-          user_msg: '百科积分 · 阅读 ' + (State.data.readCount || 0) + ' 篇'
+          user_msg: '共建值 ' + cs + ' · ' + lv.cur.name + ' · 阅读 ' + (State.data.readCount || 0) + ' 篇'
         });
         this.lastScore = score;
       } catch { /* 排行榜可能未开启 */ }
