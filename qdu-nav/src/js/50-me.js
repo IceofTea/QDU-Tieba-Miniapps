@@ -28,95 +28,127 @@ Pages.me.after = function (route) {
 
 function bindBackOnly() {}
 
+function meLevel(points) {
+  const levels = [
+    { n: '校园新人', min: 0 },
+    { n: '校园常客', min: 50 },
+    { n: '校园达人', min: 150 },
+    { n: '校园向导', min: 300 },
+    { n: '校园传奇', min: 600 }
+  ];
+  let idx = 0;
+  for (let i = 0; i < levels.length; i++) if (points >= levels[i].min) idx = i;
+  const cur = levels[idx];
+  const next = levels[idx + 1] || null;
+  const pct = next ? Math.min(100, Math.round((points - cur.min) / (next.min - cur.min) * 100)) : 100;
+  return { lv: idx + 1, name: cur.n, pct: pct, next: next };
+}
+
+const ME_CAL = { y: new Date().getFullYear(), m: new Date().getMonth() };
+
 function meMainPage() {
   const signed = State.data.lastSign === todayKey();
   const avatar = TB.avatar();
   const uid = TB.userId();
   const favCount = (State.data.favs || []).length;
+  const points = Number(State.data.points) || 0;
+  const streak = Number(State.data.streak) || 0;
+  const level = meLevel(points);
   const syncText = !TB.isInApp ? '端外 · 仅本机保存'
     : (State.data.cloudError ? '上次同步失败 · 点右侧重试'
       : (State.data.cloudSynced ? '已同步 · ' + timeAgo(State.data.cloudSynced) : '等待同步'));
-  const menus = [
-    {
-      title: '我的内容', items: [
-        { icon: '🗓️', name: '我的课表', desc: (State.data.myCourses || []).length + ' 条课程', href: '#/timetable' },
-        { icon: '⭐', name: '我的收藏', desc: favCount + ' 个收藏', href: '#/me/favs' },
-        { icon: '📝', name: '我的帖子', desc: (State.data.myPosts || []).length + ' 条', href: '#/me/posts' },
-        { icon: '💬', name: '我的回复', desc: (State.data.myReplies || []).length + ' 条', href: '#/me/replies' }
-      ]
-    },
-    {
-      title: '我的数据', items: [
-        { icon: '🏅', name: '积分明细', desc: '当前 ' + fmtNum(State.data.points) + ' 分', href: '#/me/points' },
-        { icon: '📊', name: '使用报告', desc: '看看这学期的校园足迹', href: '#/me/report' },
-        { icon: '🧮', name: '生活费账本', desc: '本月已记 ' + (State.data.ledger || []).length + ' 笔', href: '#/tool/ledger' },
-        { icon: '📈', name: '我的成绩单', desc: (State.data.gpa || []).length + ' 门课程', href: '#/tool/gpa' }
-      ]
-    },
-    {
-      title: '更多', items: [
-        { icon: '🏆', name: '贡献排行榜', desc: '和同学一起建设校园', href: '#/rank' },
-        { icon: '⚙️', name: '设置', desc: '深色模式 · 字号 · 数据', href: '#/me/settings' },
-        { icon: 'ℹ️', name: '关于青大导航', desc: 'v1.14.0 · 数据来源与致谢', href: '#/about' }
-      ]
-    }
+  const tools = [
+    { icon: '🗓️', name: '我的课表', desc: (State.data.myCourses || []).length + ' 条课程', href: '#/timetable', cls: 't-blue' },
+    { icon: '⭐', name: '我的收藏', desc: favCount + ' 个收藏', href: '#/me/favs', cls: 't-gold' },
+    { icon: '📝', name: '我的帖子', desc: (State.data.myPosts || []).length + ' 条', href: '#/me/posts', cls: 't-green' },
+    { icon: '💬', name: '我的回复', desc: (State.data.myReplies || []).length + ' 条', href: '#/me/replies', cls: 't-cyan' },
+    { icon: '🏅', name: '积分明细', desc: '当前 ' + fmtNum(points) + ' 分', href: '#/me/points', cls: 't-orange' },
+    { icon: '📊', name: '使用报告', desc: '校园足迹与成就', href: '#/me/report', cls: 't-purple' },
+    { icon: '🎮', name: '游戏角', desc: '课间五分钟', href: '#/games', cls: 't-pink' },
+    { icon: '⚙️', name: '设置', desc: '主题 · 字号 · 数据', href: '#/me/settings', cls: 't-gray' }
   ];
   return navTopbar({
     right: '<button class="icon-btn" data-nav="#/me/settings" aria-label="设置">' + ico('settings', 19) + '</button>'
   }) +
-    '<div class="page">' +
-      '<div class="profile-card" style="margin-top:14px">' +
-        '<div class="profile-avatar">' + (avatar ? '<img src="' + escAttr(avatar) + '" alt="">' : esc((TB.nick() || '青').slice(0, 1))) + '</div>' +
-        '<div class="grow" style="min-width:0"><div class="profile-name">' + esc(TB.nick()) + '</div>' +
-          '<div class="profile-sub">' + (uid ? '贴吧 UID · ' + esc(uid) : '在贴吧 App 内打开可同步昵称与头像') + '</div>' +
-          '<div class="row" style="gap:6px;margin-top:7px;flex-wrap:wrap">' +
-            '<span class="tag tag-accent">贡献 ' + fmtNum(State.data.points) + '</span>' +
-            '<span class="tag">连续 ' + (State.data.streak || 0) + ' 天</span>' +
-          '</div></div>' +
-        '<button class="btn btn-sm ' + (signed ? '' : 'btn-primary') + '" id="me-sign" ' + (signed ? 'disabled' : '') + '>' +
-          (signed ? '已签到' : '签到') + '</button>' +
+    '<div class="page me-page">' +
+      '<div class="me-hero">' +
+        '<div class="me-hero-glow"></div>' +
+        '<div class="me-hero-row">' +
+          '<div class="me-avatar">' + (avatar ? '<img src="' + escAttr(avatar) + '" alt="">' : esc((TB.nick() || '青').slice(0, 1))) + '</div>' +
+          '<div class="me-info">' +
+            '<div class="me-name">' + esc(TB.nick()) + '</div>' +
+            '<div class="me-sub">' + (uid ? '贴吧 UID · ' + esc(uid) : '在贴吧 App 内打开可同步昵称与头像') + '</div>' +
+            '<div class="me-level-row"><span class="me-level">Lv.' + level.lv + ' ' + level.name + '</span>' +
+              '<span class="me-level-bar"><i style="width:' + level.pct + '%"></i></span></div>' +
+          '</div>' +
+          '<button class="me-set" data-nav="#/me/settings" aria-label="设置">' + ico('settings', 17) + '</button>' +
+        '</div>' +
+        '<div class="me-hero-stats">' +
+          '<div><b>' + fmtNum(points) + '</b><span>贡献值</span></div>' +
+          '<div><b>' + streak + '</b><span>连续签到</span></div>' +
+          '<div><b>' + favCount + '</b><span>收藏</span></div>' +
+        '</div>' +
+        '<div class="me-hero-actions">' +
+          '<button class="me-sign-btn' + (signed ? ' done' : '') + '" id="me-sign" ' + (signed ? 'disabled' : '') + '>' +
+            (signed ? '✅ 今日已签到' : '📅 签到领积分') + '</button>' +
+          '<button class="me-sync-btn" id="me-sync" aria-label="同步">' + ico('refresh', 17) + '</button>' +
+        '</div>' +
       '</div>' +
 
-      '<div class="card" style="margin-top:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;text-align:center;padding:14px 6px">' +
+      '<div class="card me-cal" id="me-cal">' +
+        '<div class="cal-head">' +
+          '<div><div class="cal-title">签到日历</div>' +
+            '<div class="cal-sub" id="cal-sub">本月已签 ' + monthSignedCount() + ' 天 · 连续 ' + streak + ' 天</div></div>' +
+          '<div class="cal-switch">' +
+            '<button id="cal-prev" aria-label="上个月">‹</button>' +
+            '<span id="cal-label">' + ME_CAL.y + '年' + (ME_CAL.m + 1) + '月</span>' +
+            '<button id="cal-next" aria-label="下个月">›</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="cal-body">' + calBodyHtml(ME_CAL.y, ME_CAL.m) + '</div>' +
+      '</div>' +
+
+      '<div class="me-stat-grid">' +
         [
-          { n: (State.data.myCourses || []).length, l: '课程' },
-          { n: (State.data.myPosts || []).length, l: '发帖' },
-          { n: (State.data.myReplies || []).length, l: '回复' },
-          { n: (State.data.ledger || []).length, l: '记账' }
-        ].map((x) => '<button data-nav="' + (x.l === '课程' ? '#/timetable' : x.l === '记账' ? '#/tool/ledger' : '#/me/' + (x.l === '发帖' ? 'posts' : 'replies')) + '">' +
-          '<div style="font-family:var(--serif);font-size:20px;font-weight:800;color:var(--brand)">' + x.n + '</div>' +
-          '<div class="tiny muted">' + x.l + '</div></button>').join('') +
+          { n: (State.data.myCourses || []).length, l: '课程', href: '#/timetable' },
+          { n: (State.data.myPosts || []).length, l: '发帖', href: '#/me/posts' },
+          { n: (State.data.myReplies || []).length, l: '回复', href: '#/me/replies' },
+          { n: (State.data.ledger || []).length, l: '记账', href: '#/tool/ledger' }
+        ].map((x) => '<button data-nav="' + x.href + '"><b>' + x.n + '</b><span>' + x.l + '</span></button>').join('') +
       '</div>' +
 
-      '<div class="card" style="margin-top:10px" id="me-checkin-card">' +
-        '<div class="row"><div style="font-size:13px;font-weight:700">本月签到</div>' +
-          '<span class="tiny muted" style="margin-left:auto"><span id="me-checkin-count">' + monthSignedCount() + '</span> 天</span></div>' +
-        '<div class="checkin-grid" id="me-checkin-grid" role="grid" aria-label="本月签到日历">' + checkinGridHtml() + '</div>' +
-      '</div>' +
+      '<div class="section" style="margin-top:16px"><div class="section-head"><div class="section-title" style="font-size:15px">我的服务</div>' +
+        '<div class="section-sub">常用功能一屏直达</div></div>' +
+        '<div class="me-tool-grid">' + tools.map((t) =>
+          '<button class="me-tool" data-nav="' + t.href + '">' +
+            '<span class="mt-ico ' + t.cls + '">' + t.icon + '</span>' +
+            '<span class="mt-name">' + t.name + '</span>' +
+            '<span class="mt-desc">' + esc(t.desc) + '</span>' +
+          '</button>').join('') + '</div></div>' +
 
-      '<div class="card" style="margin-top:10px;display:flex;align-items:center;gap:10px">' +
-        '<div style="font-size:20px">☁️</div><div style="flex:1"><div style="font-size:12px;font-weight:700">数据同步</div>' +
-        '<div class="tiny muted">' + esc(syncText) + '</div></div>' +
-        '<button class="btn btn-sm btn-soft" id="me-sync">同步</button>' +
-      '</div>' +
+      '<div class="section" style="margin-top:16px"><div class="section-head"><div class="section-title" style="font-size:15px">更多</div></div>' +
+        '<div class="menu">' +
+          '<button class="menu-item" style="width:100%;text-align:left" data-nav="#/rank"><span class="menu-ico">🏆</span>' +
+            '<span style="flex:1"><span style="display:block;font-size:13px;font-weight:600">贡献排行榜</span>' +
+            '<span class="tiny muted">和同学一起建设校园</span></span><span class="menu-arrow">›</span></button>' +
+          '<button class="menu-item" style="width:100%;text-align:left" data-nav="#/tool/faq"><span class="menu-ico">💬</span>' +
+            '<span style="flex:1"><span style="display:block;font-size:13px;font-weight:600">校园问答</span>' +
+            '<span class="tiny muted">30 个高频问题</span></span><span class="menu-arrow">›</span></button>' +
+          '<button class="menu-item" style="width:100%;text-align:left" data-nav="#/about"><span class="menu-ico">ℹ️</span>' +
+            '<span style="flex:1"><span style="display:block;font-size:13px;font-weight:600">关于青大导航</span>' +
+            '<span class="tiny muted">v1.15.0 · 数据来源与致谢</span></span><span class="menu-arrow">›</span></button>' +
+        '</div></div>' +
 
-      menus.map((g) => (
-        '<div class="section" style="margin-top:16px"><div class="section-head"><div class="section-title" style="font-size:15px">' + g.title + '</div></div>' +
-          '<div class="menu">' + g.items.map((it) => (
-            '<button class="menu-item" style="width:100%;text-align:left" data-nav="' + it.href + '">' +
-              '<span class="menu-ico">' + it.icon + '</span>' +
-              '<span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:600">' + it.name + '</span>' +
-              '<span class="tiny muted" style="display:block;margin-top:1px">' + esc(it.desc) + '</span></span>' +
-              '<span class="menu-arrow">›</span></button>'
-          )).join('') + '</div></div>'
-      )).join('') +
+      '<div class="me-sync-line"><span class="ms-dot ' + (State.data.cloudError ? 'err' : (State.data.cloudSynced ? 'ok' : '')) + '"></span>' +
+        '<span style="flex:1">' + esc(syncText) + '</span>' +
+        '<button class="btn btn-sm btn-soft" id="me-sync-2">立即同步</button></div>' +
 
-      '<div class="row" style="gap:8px;margin-top:16px">' +
+      '<div class="row" style="gap:8px;margin-top:14px">' +
         '<button class="btn btn-sm btn-soft" style="flex:1" id="me-share">分享应用</button>' +
         '<button class="btn btn-sm btn-soft" style="flex:1" id="me-invite">邀请好友</button>' +
         '<button class="btn btn-sm" style="flex:0 0 58px" id="me-about" aria-label="关于">ℹ️</button>' +
       '</div>' +
-      '<div class="tiny muted center" style="padding:20px 0 12px;line-height:1.8">青大导航 · 贴吧小应用 v1.14.0<br>' +
+      '<div class="tiny muted center" style="padding:20px 0 12px;line-height:1.8">青大导航 · 贴吧小应用 v1.15.0<br>' +
         '数据本地优先 · 云端仅保存你的个人设置与内容</div>' +
     '</div>';
 }
@@ -127,56 +159,118 @@ function monthSignedCount() {
   return Object.keys(State.data.checkinLog || {}).filter((d) => d.indexOf(ym) === 0).length;
 }
 
-function checkinGridHtml() {
+function calBodyHtml(y, m) {
   const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const lead = new Date(y, m, 1).getDay();
+  const today = todayKey();
+  const first = new Date(y, m, 1);
+  const lead = (first.getDay() + 6) % 7;
   const days = new Date(y, m + 1, 0).getDate();
   const log = State.data.checkinLog || {};
-  const today = todayKey();
+  const monthKey = y + '-' + pad2(m + 1);
+  const signedDays = Object.keys(log).filter((d) => d.indexOf(monthKey) === 0).length;
+  const isCurMonth = y === now.getFullYear() && m === now.getMonth();
+  const passed = isCurMonth ? now.getDate() : (new Date(y, m + 1, 0) < now ? days : 0);
+  const rate = passed ? Math.min(100, Math.round(signedDays / passed * 100)) : 0;
+  const streak = Number(State.data.streak) || 0;
   const cells = [];
-  for (let i = 0; i < lead; i++) cells.push('<div class="checkin-cell empty" aria-hidden="true"></div>');
+  for (let i = 0; i < lead; i++) cells.push('<div class="cal-cell is-empty"></div>');
   for (let d = 1; d <= days; d++) {
     const key = y + '-' + pad2(m + 1) + '-' + pad2(d);
-    const on = !!log[key];
-    cells.push('<div class="checkin-cell' + (on ? ' on' : '') + (key === today ? ' today' : '') + '"' +
-      ' role="gridcell" aria-label="' + key + (on ? ' 已签到' : ' 未签到') + '"' +
-      (key === today ? ' aria-current="date"' : '') + '>' + d + '</div>');
+    const rec = log[key];
+    const on = !!rec;
+    const isToday = key === today;
+    const future = new Date(y, m, d) > new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    cells.push('<button class="cal-cell' + (on ? ' on' : '') + (isToday ? ' today' : '') + (future ? ' future' : '') + '"' +
+      ' data-cal-day="' + key + '" aria-label="' + key + (on ? ' 已签到' : ' 未签到') + '">' +
+      '<span class="cal-d">' + d + '</span>' +
+      (on ? '<span class="cal-mark">✓</span>' : (isToday ? '<span class="cal-mark today-mark">今</span>' : '')) +
+    '</button>');
   }
-  return cells.join('');
+  const milestone = streak >= 30 ? 0 : (streak >= 7 ? 30 : (streak >= 3 ? 7 : 3));
+  const need = milestone ? Math.max(0, milestone - streak) : 0;
+  return '<div class="cal-progress">' +
+      '<div class="cal-ring" style="--p:' + rate + '"><span>' + rate + '%</span></div>' +
+      '<div class="cal-progress-main"><div style="font-size:13px;font-weight:700">本月签到率 ' + rate + '%</div>' +
+        '<div class="tiny muted" style="margin-top:3px">已签 ' + signedDays + ' 天 · 本月已过 ' + passed + ' 天</div>' +
+        '<div class="cal-bar"><i style="width:' + rate + '%"></i></div></div>' +
+    '</div>' +
+    '<div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>' +
+    '<div class="cal-grid" role="grid" aria-label="' + y + '年' + (m + 1) + '月签到日历">' + cells.join('') + '</div>' +
+    '<div class="cal-legend"><span><i class="lg on"></i>已签到</span><span><i class="lg today"></i>今天</span><span><i class="lg"></i>未签到</span></div>' +
+    '<div class="cal-foot">' + (need ? '再连续签到 ' + need + ' 天，可解锁「连续 ' + milestone + ' 天」额外积分' : '已达成连续 ' + streak + ' 天，继续保持') + '</div>';
 }
 
 function meMainAfter() {
-  const sign = $('#me-sign');  if (sign && !sign.disabled) {
+  const sign = $('#me-sign');
+  if (sign && !sign.disabled) {
     sign.onclick = () => {
       const r = signInToday();
       if (r.already) { toast('今天已经签过啦'); return; }
       toast('签到成功 +' + r.gain + ' 积分 · 连续 ' + r.streak + ' 天');
+      TB.haptic();
       render();
     };
   }
-  const cal = $('#me-checkin-grid');
+  const bindCal = () => {
+    $$('[data-cal-day]').forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.getAttribute('data-cal-day');
+        const rec = (State.data.checkinLog || {})[key];
+        if (rec) toast(key + ' · 已签到 +' + (rec.gain || 0) + ' 积分 · 连续 ' + (rec.streak || 1) + ' 天');
+        else if (key === todayKey()) toast('今天还没签到，点上方按钮签到');
+        else if (new Date(key + 'T00:00:00') > new Date()) toast('这一天还没到');
+        else toast(key + ' · 未签到');
+      };
+    });
+  };
+  bindCal();
+  const prev = $('#cal-prev');
+  if (prev) prev.onclick = () => {
+    const d = new Date(ME_CAL.y, ME_CAL.m - 1, 1);
+    const min = new Date(); min.setMonth(min.getMonth() - 6);
+    if (d < new Date(min.getFullYear(), min.getMonth(), 1)) { toast('最多查看最近 6 个月'); return; }
+    ME_CAL.y = d.getFullYear(); ME_CAL.m = d.getMonth();
+    updateCal();
+  };
+  const next = $('#cal-next');
+  if (next) next.onclick = () => {
+    const d = new Date(ME_CAL.y, ME_CAL.m + 1, 1);
+    const now = new Date();
+    if (d > new Date(now.getFullYear(), now.getMonth(), 1)) { toast('已经是本月啦'); return; }
+    ME_CAL.y = d.getFullYear(); ME_CAL.m = d.getMonth();
+    updateCal();
+  };
+  const cal = $('#me-cal');
   if (cal && TB.isInApp && Date.now() - checkinPulledAt > 60000) {
     checkinPulledAt = Date.now();
     pullCheckinLog().then((ok) => {
       if (!ok) return;
-      const grid = $('#me-checkin-grid');
-      const count = $('#me-checkin-count');
-      if (grid) grid.innerHTML = checkinGridHtml();
-      if (count) count.textContent = String(monthSignedCount());
+      const body = $('#cal-body');
+      const sub = $('#cal-sub');
+      if (body) body.innerHTML = calBodyHtml(ME_CAL.y, ME_CAL.m);
+      if (sub) sub.textContent = '本月已签 ' + monthSignedCount() + ' 天 · 连续 ' + (Number(State.data.streak) || 0) + ' 天';
+      bindCal();
     });
   }
   const sync = $('#me-sync');
   if (sync) sync.onclick = async () => {
     if (!TB.isInApp) { toast('请在贴吧 App 内使用云同步'); return; }
-    sync.disabled = true; sync.textContent = '同步中…';
+    sync.disabled = true;
     try {
       await State.pullCloud();
       await State.pushCloud();
       toast('同步完成');
     } catch { toast('同步失败，稍后再试'); }
-    sync.disabled = false; sync.textContent = '同步';
+    sync.disabled = false;
+    render();
+  };
+  const sync2 = $('#me-sync-2');
+  if (sync2) sync2.onclick = async () => {
+    if (!TB.isInApp) { toast('请在贴吧 App 内使用云同步'); return; }
+    sync2.disabled = true;
+    try { await State.pullCloud(); await State.pushCloud(); toast('同步完成'); }
+    catch { toast('同步失败，稍后再试'); }
+    sync2.disabled = false;
     render();
   };
   const share = $('#me-share');
@@ -193,6 +287,25 @@ function meMainAfter() {
   };
   const about = $('#me-about');
   if (about) about.onclick = () => Router.go('#/about');
+}
+
+function updateCal() {
+  const label = $('#cal-label');
+  const body = $('#cal-body');
+  if (label) label.textContent = ME_CAL.y + '年' + (ME_CAL.m + 1) + '月';
+  if (body) {
+    body.innerHTML = calBodyHtml(ME_CAL.y, ME_CAL.m);
+    $$('[data-cal-day]').forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.getAttribute('data-cal-day');
+        const rec = (State.data.checkinLog || {})[key];
+        if (rec) toast(key + ' · 已签到 +' + (rec.gain || 0) + ' 积分 · 连续 ' + (rec.streak || 1) + ' 天');
+        else if (key === todayKey()) toast('今天还没签到，点上方按钮签到');
+        else if (new Date(key + 'T00:00:00') > new Date()) toast('这一天还没到');
+        else toast(key + ' · 未签到');
+      };
+    });
+  }
 }
 
 /* ---------- 我的收藏 ---------- */
@@ -450,7 +563,7 @@ function meSettingsPage() {
         '· 校园墙内容会公开显示，请勿发布隐私信息。<br>' +
         '· 清空本机数据不会删除已发布的校园墙帖子。' +
       '</div></div>' +
-      '<div class="tiny muted center" style="padding:18px 0">青大导航 v1.14.0 · Build ' + String(DATA.gen || '').replace(/-/g, '') + '</div>' +
+      '<div class="tiny muted center" style="padding:18px 0">青大导航 v1.15.0 · Build ' + String(DATA.gen || '').replace(/-/g, '') + '</div>' +
     '</div>';
 }
 

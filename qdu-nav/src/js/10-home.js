@@ -17,7 +17,12 @@ function appHref(id) {
     officialSites: '#/tool/official',
     physicalTest: '#/tool/physical',
     quiz: '#/tool/quiz',
-    buildingGallery: '#/timetable/buildings'
+    buildingGallery: '#/timetable/buildings',
+    gameCenter: '#/games',
+    adventure: '#/games/adventure',
+    leaderTest: '#/games/leader',
+    guessBuilding: '#/games/guess',
+    campus2048: '#/games/2048'
   };
   return map[id] || '#/home';
 }
@@ -230,8 +235,32 @@ function homeInsightHtml() {
   '</section>';
 }
 
-function homeCampusHtml() {
-  if (!HOME_CAMPUS.length) return '';
+function homeGamesHtml() {
+  const adv = State.data.adventure;
+  const endings = (State.data.adventureEndings || []).length;
+  const best2048 = Number((State.data.gameBest || {}).campus2048) || 0;
+  return '<section class="home-sec">' +
+    '<div class="home-sec-head"><h3 class="home-sec-title">🎮 游戏角</h3>' +
+      '<div class="home-sec-right"><span class="home-sec-sub">课间五分钟，玩点青大的</span>' +
+      '<button class="home-sec-link" data-nav="#/games">全部游戏 ›</button></div></div>' +
+    '<div class="game-strip">' +
+      '<button class="game-feature" data-nav="#/games/adventure">' +
+        '<div class="gf-glow"></div>' +
+        '<div class="gf-top"><span class="gf-badge">文字冒险</span><span class="gf-icon">🧭</span></div>' +
+        '<div class="gf-title">青大奇遇记</div>' +
+        '<div class="gf-desc">从大一新生到毕业，你的每个选择都算数</div>' +
+        '<div class="gf-foot"><span>' + (adv && !adv.done ? '继续第 ' + (adv.chapter || 1) + ' 章' : endings ? '已解锁 ' + endings + ' 个结局' : '4 年 · 多结局') + '</span><b>开始 ›</b></div>' +
+      '</button>' +
+      '<div class="game-mini-row">' +
+        '<button class="game-mini" data-nav="#/games/leader"><span class="gm-ico">🎓</span><span class="gm-name">校领导测试</span><span class="gm-sub">你像哪位校长</span></button>' +
+        '<button class="game-mini" data-nav="#/games/guess"><span class="gm-ico">🏛️</span><span class="gm-name">猜楼挑战</span><span class="gm-sub">每日一个地标</span></button>' +
+        '<button class="game-mini" data-nav="#/games/2048"><span class="gm-ico">🔢</span><span class="gm-name">青大 2048</span><span class="gm-sub">' + (best2048 ? '最高 ' + fmtNum(best2048) : '合成校园地标') + '</span></button>' +
+      '</div>' +
+    '</div>' +
+  '</section>';
+}
+
+function homeCampusHtml() {  if (!HOME_CAMPUS.length) return '';
   return '<section class="home-sec"><h3 class="home-sec-title home-sec-title-solo">三大校区</h3>' +
     '<div class="campus-cards">' +
       HOME_CAMPUS.map((c, i) => (
@@ -313,6 +342,7 @@ Pages.home = function () {
       homeWikiHtml() +
       homeStatsHtml() +
       homeInsightHtml() +
+      homeGamesHtml() +
       homeCampusHtml() +
       homeAboutHtml() +
       homeCheckinHtml() +

@@ -196,19 +196,19 @@ async function sbFetch(path, opts) {
 }
 
 const WALL_PARTS = [
-  { id: 'all', name: '全部', icon: '🗂️' },
-  { id: 'help', name: '求助', icon: '🙋' },
-  { id: 'lost', name: '失物', icon: '🔍' },
+  { id: 'all', name: '全部', icon: '🧱' },
+  { id: 'lost', name: '失物招领', icon: '🔍', kind: 'lost' },
+  { id: 'trade', name: '二手集市', icon: '♻️', kind: 'trade' },
+  { id: 'help', name: '求助问答', icon: '🙋', kind: 'help' },
+  { id: 'ride', name: '拼单组队', icon: '🚗', kind: 'ride' },
   { id: 'food', name: '美食', icon: '🍜' },
   { id: 'study', name: '学业', icon: '📚' },
   { id: 'resource', name: '资源', icon: '📦' },
   { id: 'notice', name: '公示', icon: '📢' },
-  { id: 'trade', name: '二手', icon: '♻️' },
-  { id: 'ride', name: '拼车', icon: '🚗' },
-  { id: 'rant', name: '吐槽', icon: '🗯️' },
+  { id: 'rant', name: '树洞', icon: '🗯️' },
   { id: 'chat', name: '闲聊', icon: '💬' }
 ];
-const WALL_EXCLUDE = 'not.in.(wiki-thread,wiki-submission,wiki-test,wiki-report,nav-crowd,nav-course-rate)';
+const WALL_EXCLUDE = 'not.in.(wiki-thread,wiki-submission,wiki-test,wiki-report,nav-crowd,nav-course-rate,nav-game-score)';
 
 const Wall = {
   cache: {},
@@ -284,8 +284,15 @@ const Wall = {
       anonymous: !!payload.anonymous,
       vote: payload.vote || null
     };
+    if (payload.resource) body.resource = payload.resource;
     const rows = await sbFetch('wall_posts', { method: 'POST', body });
     return Array.isArray(rows) ? rows[0] : rows;
+  },
+  async update(id, patch) {
+    await sbFetch('wall_posts?id=eq.' + Number(id), {
+      method: 'PATCH', body: patch, prefer: 'return=minimal'
+    });
+    return true;
   },
   async reply(postId, content) {
     const body = {
@@ -322,6 +329,55 @@ const Wall = {
     const rows = await sbFetch('wall_posts?author=eq.' + encodeURIComponent(author) +
       '&tag=' + WALL_EXCLUDE + '&select=*&order=created_at.desc&limit=30');
     return Array.isArray(rows) ? rows : [];
+  }
+};
+
+/* ---------- 小游戏分数榜（复用公共社区，独立 tag 隔离校园墙） ---------- */
+const GameScore = {
+  cache: {},
+  at: {},
+  async submit(game, score, msg) {
+    if (!game || !(Number(score) > 0)) return false;
+    const body = {
+      title: String(game).slice(0, 20),
+      content: JSON.stringify({ game, score: Math.round(Number(score)), msg: String(msg || '').slice(0, 40) }),
+      tag: 'nav-game-score',
+      ptype: 'game-score',
+      author: String(TB.nick() || '匿名同学').slice(0, 24),
+      anonymous: false,
+      resource: { game, score: Math.round(Number(score)) }
+    };
+    try {
+      await sbFetch('wall_posts', { method: 'POST', body, timeout: 12000 });
+      this.cache[game] = null;
+      return true;
+    } catch { return false; }
+  },
+  async top(game, limit) {
+    if (!game) return [];
+    if (this.cache[game] && Date.now() - (this.at[game] || 0) < 60000) {
+      return this.cache[game].slice(0, limit || 10);
+    }
+    try {
+      const rows = await sbFetch('wall_posts?tag=eq.nav-game-score&select=title,content,author,created_at&order=created_at.desc&limit=300', { timeout: 12000 });
+      const map = new Map();
+      for (const r of (Array.isArray(rows) ? rows : [])) {
+        let o = null;
+        try { o = JSON.parse(r.content || '{}'); } catch { o = null; }
+        if (!o || o.game !== game) continue;
+        const score = Number(o.score) || 0;
+        if (!score) continue;
+        const key = String(r.author || '同学');
+        const prev = map.get(key);
+        if (!prev || score > prev.score) {
+          map.set(key, { name: key, score, msg: o.msg || '', created_at: r.created_at });
+        }
+      }
+      const list = Array.from(map.values()).sort((a, b) => b.score - a.score).slice(0, 50);
+      this.cache[game] = list;
+      this.at[game] = Date.now();
+      return list.slice(0, limit || 10);
+    } catch { return this.cache[game] || []; }
   }
 };
 
@@ -590,13 +646,13 @@ function cloudPayload(obj, limit) {
     obj[key] = next;
     return true;
   };
-  const order = ['history', 'pointLog', 'myPosts', 'myReplies', 'chat', 'favs', 'ledger', 'gpa', 'myCourses', 'wallLikes', 'wallViews', 'noticeRead'];
+  const order = ['history', 'pointLog', 'myPosts', 'myReplies', 'chat', 'favs', 'ledger', 'gpa', 'myCourses', 'wallLikes', 'wallViews', 'noticeRead', 'guessDay', 'gameBest'];
   let guard = 0;
   while (byteLen(s) > limit && guard < 40) {
     let changed = false;
     for (const key of order) {
       if (byteLen(s) <= limit) break;
-      const isObj = key === 'wallLikes' || key === 'wallViews' || key === 'noticeRead';
+      const isObj = key === 'wallLikes' || key === 'wallViews' || key === 'noticeRead' || key === 'guessDay' || key === 'gameBest';
       const ok = isObj ? shrinkObject(key, 1) : shrinkArray(key, 1);
       if (ok) { changed = true; s = JSON.stringify(obj); }
     }
@@ -633,7 +689,14 @@ const DEFAULT_STATE = {
   goal: 3,
   cloudSynced: 0,
   cloudError: 0,
-  readCount: 0
+  readCount: 0,
+  adventure: null,
+  adventureEndings: [],
+  gameBest: {},
+  gamePlays: {},
+  leaderResult: null,
+  guessDay: {},
+  campus2048: { best: 0, board: null, score: 0 }
 };
 
 function mergeById(listA, listB, cap) {
@@ -681,6 +744,29 @@ function mergeState(a, b) {
     out.lastSign = b.lastSign;
     out.streak = Number(b.streak) || 0;
   }
+  // 游戏存档：文字冒险按时间取较新；结局册取并集；最高分取较大值
+  const advA = a.adventure, advB = b.adventure;
+  out.adventure = (advA && advB)
+    ? ((Number(advA.ts) || 0) >= (Number(advB.ts) || 0) ? advA : advB)
+    : (advA || advB || null);
+  out.adventureEndings = Array.from(new Set([].concat(a.adventureEndings || [], b.adventureEndings || [])));
+  out.gameBest = Object.assign({}, b.gameBest || {}, a.gameBest || {});
+  for (const k of Object.keys(Object.assign({}, a.gameBest || {}, b.gameBest || {}))) {
+    out.gameBest[k] = Math.max(Number((a.gameBest || {})[k]) || 0, Number((b.gameBest || {})[k]) || 0);
+  }
+  out.gamePlays = Object.assign({}, b.gamePlays || {}, a.gamePlays || {});
+  const lrA = a.leaderResult, lrB = b.leaderResult;
+  out.leaderResult = (lrA && lrB)
+    ? ((Number(lrA.ts) || 0) >= (Number(lrB.ts) || 0) ? lrA : lrB)
+    : (lrA || lrB || null);
+  out.guessDay = Object.assign({}, b.guessDay || {}, a.guessDay || {});
+  const gA = a.campus2048 || {}, gB = b.campus2048 || {};
+  out.campus2048 = {
+    best: Math.max(Number(gA.best) || 0, Number(gB.best) || 0),
+    score: (Number(gA.ts) || 0) >= (Number(gB.ts) || 0) ? (Number(gA.score) || 0) : (Number(gB.score) || 0),
+    board: (Number(gA.ts) || 0) >= (Number(gB.ts) || 0) ? (gA.board || null) : (gB.board || null),
+    ts: Math.max(Number(gA.ts) || 0, Number(gB.ts) || 0)
+  };
   return out;
 }
 
@@ -749,7 +835,13 @@ const State = {
         wallViews: this.data.wallViews,
         noticeRead: this.data.noticeRead,
         recentTools: this.data.recentTools,
-        readCount: this.data.readCount
+        readCount: this.data.readCount,
+        adventure: this.data.adventure,
+        adventureEndings: this.data.adventureEndings,
+        gameBest: this.data.gameBest,
+        leaderResult: this.data.leaderResult,
+        guessDay: this.data.guessDay,
+        campus2048: this.data.campus2048
       };
       const records = {
         v: 1,

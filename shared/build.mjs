@@ -362,6 +362,7 @@ async function prepareNavData() {
   const load = async (name) => import(pathToFileURL(path.join(NAV_ROOT, 'src/data', name + '.js')).href);
 
   const quizData = ((await load('quiz')).quiz) || [];
+  const leadersData = await load('leaders');
   const physicalData = await load('physical');
   const officialData = await load('official');
   const canteenData = await load('canteens');
@@ -381,6 +382,24 @@ async function prepareNavData() {
 
   const faq = ((await import(pathToFileURL(path.join(NAV_ROOT, 'src/agent/faq.js')).href)).FAQ) || [];
 
+  // 校领导测试：只带中文与匹配所需字段，照片一律不下发（贴吧版走无照片头像）
+  const leaderTest = {
+    dims: (leadersData.DIMS || []).map((d) => ({ k: d.key, l: d.label })),
+    list: (leadersData.leaders || []).map((l) => ({
+      n: l.name, p: l.period, r: l.role, b: l.bio, s: l.summary,
+      v: l.vec, w: l.weight
+    })),
+    qs: (leadersData.questions || []).map((q) => ({
+      id: q.id, t: q.title, d: q.desc || '', w: q.weight || 1,
+      type: q.type, max: q.max || 0,
+      mw: q.mainWeight == null ? 1 : q.mainWeight,
+      sw: q.secondWeight == null ? 0.5 : q.secondWeight,
+      o: (q.options || []).map((o) => ({ l: o.label, s: o.score || {} })),
+      scores: q.scores || null
+    })),
+    bias: leadersData.BIAS || []
+  };
+
   return {
     v: 1,
     gen: new Date().toISOString().slice(0, 10),
@@ -397,6 +416,7 @@ async function prepareNavData() {
     notices,
     calendar: calendarImgs,
     quiz: quizData.slice(0, 102).map((q) => ({ q: q.q, o: q.options, a: q.answer, e: q.explain })),
+    leaderTest,
     physical: physicalData,
     official: officialData,
     canteens: canteenData,

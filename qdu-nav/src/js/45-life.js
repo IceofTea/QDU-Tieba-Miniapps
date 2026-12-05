@@ -732,55 +732,111 @@ function lifePage() {
 
 function lifeAfter() {}
 
-/* ---------- 青大知多少 ---------- */
-const QUIZ_STATE = { list: [], idx: 0, score: 0, picked: -1, wrong: [], done: false, best: 0 };
+/* ---------- 青大知多少 · 60 秒限时闯关 ---------- */
+const QUIZ_STATE = {
+  list: [], idx: 0, score: 0, picked: -1, wrong: [], done: false, best: 0,
+  combo: 0, maxCombo: 0, endAt: 0, timer: null, correct: 0
+};
+
+function quizShuffle(arr) {
+  const a = (arr || []).slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function quizStopTimer() {
+  if (QUIZ_STATE.timer) { clearInterval(QUIZ_STATE.timer); QUIZ_STATE.timer = null; }
+}
+
+function quizTimeLeft() {
+  return Math.max(0, Math.ceil((QUIZ_STATE.endAt - Date.now()) / 1000));
+}
+
+function quizScoreOf() {
+  return QUIZ_STATE.correct * 10 + QUIZ_STATE.maxCombo * 5;
+}
 
 function quizStart() {
-  const pool = DATA.quiz ? DATA.quiz.slice() : [];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
-  }
-  QUIZ_STATE.list = pool.slice(0, 10);
+  quizStopTimer();
+  QUIZ_STATE.list = quizShuffle(DATA.quiz || []);
   QUIZ_STATE.idx = 0;
   QUIZ_STATE.score = 0;
   QUIZ_STATE.picked = -1;
   QUIZ_STATE.wrong = [];
   QUIZ_STATE.done = false;
   QUIZ_STATE.best = Number(State.data.quizBest) || 0;
+  QUIZ_STATE.combo = 0;
+  QUIZ_STATE.maxCombo = 0;
+  QUIZ_STATE.correct = 0;
+  QUIZ_STATE.endAt = Date.now() + 60000;
+  QUIZ_STATE.timer = setInterval(() => {
+    if (Date.now() >= QUIZ_STATE.endAt) { quizFinish(); return; }
+    const t = $('#quiz-time');
+    if (t) t.textContent = quizTimeLeft() + 's';
+    const bar = $('#quiz-time-bar');
+    if (bar) bar.style.width = (quizTimeLeft() / 60 * 100) + '%';
+    const sc = $('#quiz-score-live');
+    if (sc) sc.textContent = String(quizScoreOf());
+  }, 250);
+  render();
+}
+
+function quizFinish() {
+  quizStopTimer();
+  QUIZ_STATE.done = true;
+  const score = quizScoreOf();
+  const best = Math.max(Number(State.data.quizBest) || 0, score);
+  State.data.quizBest = best;
+  State.data.gameBest = State.data.gameBest || {};
+  State.data.gameBest.quiz = best;
+  State.data.gamePlays = State.data.gamePlays || {};
+  State.data.gamePlays.quiz = (Number(State.data.gamePlays.quiz) || 0) + 1;
+  setGameBest('quiz', best);
+  GameScore.submit('quiz', score, '答对 ' + QUIZ_STATE.correct + ' 题');
+  State.save();
   render();
 }
 
 function quizPage() {
   const total = DATA.quiz ? DATA.quiz.length : 0;
   if (!QUIZ_STATE.list.length && !QUIZ_STATE.done) {
-    return toolTop('青大知多少', '校史 · 校园 · 冷知识') +
+    return toolTop('青大知多少', '60 秒限时 · 连击加分') +
       '<div class="page" style="padding-top:4px">' +
         '<div class="card" style="text-align:center;padding:30px 20px;background:linear-gradient(160deg,var(--gold-soft),var(--paper-2));border-color:transparent">' +
           '<div style="font-size:52px">🎯</div>' +
           '<div style="font-family:var(--serif);font-size:24px;font-weight:800;margin-top:8px">青大知多少</div>' +
-          '<div class="small muted" style="margin-top:6px;line-height:1.7">从 ' + total + ' 道题中随机抽 10 道<br>测测你对青大的了解</div>' +
+          '<div class="small muted" style="margin-top:6px;line-height:1.7">60 秒内尽可能多答对<br>连击越高，结算分数越高</div>' +
           '<div class="row" style="gap:8px;justify-content:center;margin-top:14px">' +
-            '<span class="tag">最佳 ' + (Number(State.data.quizBest) || 0) + ' 分</span>' +
-            '<span class="tag tag-gold">每日可玩</span>' +
+            '<span class="tag">最高 ' + fmtNum(Number(State.data.quizBest) || 0) + ' 分</span>' +
+            '<span class="tag tag-gold">' + total + ' 道题库</span>' +
           '</div>' +
-          '<button class="btn btn-primary btn-block" style="margin-top:18px" id="quiz-start">开始答题</button>' +
+          '<button class="btn btn-primary btn-block" style="margin-top:18px" id="quiz-start">开始闯关</button>' +
         '</div>' +
         '<div class="card" style="margin-top:10px"><div class="section-head" style="margin-bottom:4px"><div class="section-title" style="font-size:14px">玩法</div></div>' +
-          '<div class="small muted" style="line-height:1.9">· 10 道单选题，答对 1 题 +1 积分（每日上限 5 分）<br>· 答完可提交贴吧排行榜<br>· 答错会显示解析，顺便涨知识</div></div>' +
-        '<button class="btn btn-soft btn-block" style="margin-top:12px" data-nav="#/home">先逛逛首页</button>' +
+          '<div class="small muted" style="line-height:1.9">· 60 秒倒计时，答对 +10 分，连击额外 +5 分/次<br>· 答错不结束，连击清零，继续下一题<br>· 每答对 1 题 +1 贡献积分（每日上限 5 分）<br>· 结算分数可上游戏榜</div></div>' +
+        '<button class="btn btn-soft btn-block" style="margin-top:12px" data-nav="#/games">回游戏角</button>' +
       '</div>';
   }
   if (QUIZ_STATE.done) return quizResultPage();
   const q = QUIZ_STATE.list[QUIZ_STATE.idx];
+  if (!q) { quizNext(); return quizPage(); }
   const picked = QUIZ_STATE.picked;
   const answered = picked >= 0;
-  return toolTop('青大知多少', '第 ' + (QUIZ_STATE.idx + 1) + ' / ' + QUIZ_STATE.list.length + ' 题',
+  const left = quizTimeLeft();
+  return toolTop('青大知多少', '答对 ' + QUIZ_STATE.correct + ' 题 · 最高连击 ' + QUIZ_STATE.maxCombo,
       '<button class="icon-btn" id="quiz-quit" aria-label="退出">✕</button>') +
     '<div class="page" style="padding-top:4px">' +
-      '<div class="bar-track" style="margin:6px 0 14px"><i style="width:' + Math.round((QUIZ_STATE.idx + (QUIZ_STATE.picked >= 0 ? 1 : 0)) / QUIZ_STATE.list.length * 100) + '%"></i></div>' +
+      '<div class="quiz-hud">' +
+        '<div class="qh-time"><b id="quiz-time">' + left + 's</b><span>剩余时间</span></div>' +
+        '<div class="qh-score"><b id="quiz-score-live">' + quizScoreOf() + '</b><span>当前得分</span></div>' +
+        '<div class="qh-combo"><b>🔥 ' + QUIZ_STATE.combo + '</b><span>连击</span></div>' +
+      '</div>' +
+      '<div class="bar-track quiz-time-bar" style="margin:6px 0 14px"><i id="quiz-time-bar" style="width:' + (left / 60 * 100) + '%"></i></div>' +
       '<div class="card" style="padding:16px">' +
-        '<div class="tiny muted">单选题 · ' + (QUIZ_STATE.idx + 1) + '/' + QUIZ_STATE.list.length + '</div>' +
+        '<div class="tiny muted">第 ' + (QUIZ_STATE.correct + QUIZ_STATE.wrong.length + (answered ? 1 : 0)) + ' 题 · 已答对 ' + QUIZ_STATE.correct + '</div>' +
         '<div style="font-size:16px;font-weight:800;line-height:1.6;margin-top:6px">' + esc(q.q) + '</div>' +
         '<div style="margin-top:12px">' + (q.o || []).map((o, i) => {
           let cls = '';
@@ -793,38 +849,39 @@ function quizPage() {
         }).join('') + '</div>' +
         (answered ? '<div class="callout" style="margin-top:10px;background:var(--paper-3);border-left:3px solid ' +
           (picked === q.a ? 'var(--accent)' : 'var(--danger)') + ';padding:10px 12px;border-radius:8px">' +
-          '<b style="font-size:12px">' + (picked === q.a ? '✅ 答对了' : '❌ 答错了，正确答案：' + String.fromCharCode(65 + q.a)) + '</b>' +
+          '<b style="font-size:12px">' + (picked === q.a ? '✅ 答对了 · 连击 +1' : '❌ 答错了，正确答案：' + String.fromCharCode(65 + q.a)) + '</b>' +
           '<div class="small muted" style="margin-top:5px;line-height:1.7">' + esc(q.e || '') + '</div></div>' : '') +
       '</div>' +
-      (answered ? '<button class="btn btn-primary btn-block" style="margin-top:12px" id="quiz-next">' +
-        (QUIZ_STATE.idx >= QUIZ_STATE.list.length - 1 ? '查看成绩' : '下一题') + '</button>' : '') +
+      (answered ? '<button class="btn btn-primary btn-block" style="margin-top:12px" id="quiz-next">下一题 ›</button>' : '') +
       '<div class="tiny muted center" style="padding:16px 0">题目来自青大校史与校园常识</div>' +
     '</div>';
 }
 
 function quizResultPage() {
-  const score = QUIZ_STATE.score;
-  const total = QUIZ_STATE.list.length || 10;
-  const pct = Math.round(score / total * 100);
-  const grade = pct >= 90 ? '青大百事通' : pct >= 70 ? '校园老司机' : pct >= 50 ? '入门青大人' : '还需逛逛校园';
+  const score = quizScoreOf();
+  const correct = QUIZ_STATE.correct;
   const best = Math.max(Number(State.data.quizBest) || 0, score);
-  return toolTop('答题结果', score + ' / ' + total) +
+  const grade = score >= 160 ? '青大百事通' : score >= 100 ? '校园老司机' : score >= 50 ? '入门青大人' : '还需逛逛校园';
+  return toolTop('闯关结果', score + ' 分') +
     '<div class="page" style="padding-top:4px">' +
       '<div class="card" style="text-align:center;padding:24px 18px;background:linear-gradient(160deg,var(--brand-soft),var(--paper-2));border-color:transparent">' +
-        '<div style="font-size:44px">' + (pct >= 90 ? '🏆' : pct >= 70 ? '🎉' : pct >= 50 ? '👍' : '📖') + '</div>' +
-        '<div style="font-family:var(--serif);font-size:42px;font-weight:800;margin-top:6px">' + score + '<span style="font-size:18px;color:var(--ink-3)"> / ' + total + '</span></div>' +
+        '<div style="font-size:44px">' + (score >= 160 ? '🏆' : score >= 100 ? '🎉' : score >= 50 ? '👍' : '📖') + '</div>' +
+        '<div style="font-family:var(--serif);font-size:42px;font-weight:800;margin-top:6px">' + score + '<span style="font-size:18px;color:var(--ink-3)"> 分</span></div>' +
         '<div style="font-size:14px;font-weight:700;margin-top:4px">' + grade + '</div>' +
-        '<div class="tiny muted" style="margin-top:6px">最佳成绩 ' + best + ' 分 · 正确率 ' + pct + '%</div>' +
-        '<button class="btn btn-primary btn-block" style="margin-top:16px" id="quiz-again">再来一局</button>' +
+        '<div class="tiny muted" style="margin-top:6px">答对 ' + correct + ' 题 · 最高连击 ' + QUIZ_STATE.maxCombo + ' · 历史最高 ' + fmtNum(best) + ' 分</div>' +
+        '<div class="row" style="gap:8px;margin-top:16px">' +
+          '<button class="btn btn-primary" style="flex:1" id="quiz-again">再来一局</button>' +
+          '<button class="btn btn-soft" style="flex:1" id="quiz-share">分享成绩</button>' +
+        '</div>' +
       '</div>' +
       (QUIZ_STATE.wrong.length ? '<div class="section" style="margin-top:14px"><div class="section-head"><div class="section-title" style="font-size:14px">错题回顾 · ' + QUIZ_STATE.wrong.length + '</div></div>' +
-        QUIZ_STATE.wrong.map((w) => '<div class="card" style="margin-bottom:8px;padding:12px 14px">' +
+        QUIZ_STATE.wrong.slice(0, 6).map((w) => '<div class="card" style="margin-bottom:8px;padding:12px 14px">' +
           '<div style="font-size:13px;font-weight:700;line-height:1.6">' + esc(w.q) + '</div>' +
           '<div class="small" style="margin-top:5px;color:var(--accent)">正确答案：' + esc((w.o || [])[w.a] || '') + '</div>' +
           '<div class="tiny muted" style="margin-top:4px;line-height:1.7">' + esc(w.e || '') + '</div></div>').join('') + '</div>' : '') +
       '<div class="row" style="gap:8px;margin-top:12px">' +
-        '<button class="btn btn-sm btn-soft" style="flex:1" data-nav="#/rank">看排行榜</button>' +
-        '<button class="btn btn-sm btn-soft" style="flex:1" data-nav="#/home">回首页</button>' +
+        '<button class="btn btn-sm btn-soft" style="flex:1" data-nav="#/games/rank">看游戏榜</button>' +
+        '<button class="btn btn-sm btn-soft" style="flex:1" data-nav="#/games">回游戏角</button>' +
       '</div>' +
       '<div class="tiny muted center" style="padding:16px 0">题目持续补充中 · 欢迎在校园墙投稿题目</div>' +
     '</div>';
@@ -835,7 +892,8 @@ function quizAfter() {
   if (start) start.onclick = quizStart;
   const quit = $('#quiz-quit');
   if (quit) quit.onclick = async () => {
-    if (await confirmBox('退出答题', '当前进度不会保存，确定退出？', '退出')) {
+    if (await confirmBox('退出闯关', '当前进度不会保存，确定退出？', '退出')) {
+      quizStopTimer();
       QUIZ_STATE.list = [];
       QUIZ_STATE.done = false;
       render();
@@ -843,38 +901,48 @@ function quizAfter() {
   };
   $$('[data-quiz-opt]').forEach((btn) => {
     btn.onclick = () => {
-      if (QUIZ_STATE.picked >= 0) return;
+      if (QUIZ_STATE.picked >= 0 || QUIZ_STATE.done) return;
       const i = Number(btn.getAttribute('data-quiz-opt'));
       const q = QUIZ_STATE.list[QUIZ_STATE.idx];
+      if (!q) return;
       QUIZ_STATE.picked = i;
       if (i === q.a) {
-        QUIZ_STATE.score++;
+        QUIZ_STATE.correct++;
+        QUIZ_STATE.combo++;
+        QUIZ_STATE.maxCombo = Math.max(QUIZ_STATE.maxCombo, QUIZ_STATE.combo);
         const n = earn(1, '答对校史题', 'quiz', 5);
         if (n) addPointsToast(n, '答题');
         TB.haptic();
       } else {
+        QUIZ_STATE.combo = 0;
         QUIZ_STATE.wrong.push(q);
       }
       render();
     };
   });
   const next = $('#quiz-next');
-  if (next) next.onclick = () => {
-    if (QUIZ_STATE.idx >= QUIZ_STATE.list.length - 1) {
-      QUIZ_STATE.done = true;
-      const best = Math.max(Number(State.data.quizBest) || 0, QUIZ_STATE.score);
-      State.data.quizBest = best;
-      State.save();
-      Rank.sync(true);
-      render();
-      return;
-    }
-    QUIZ_STATE.idx++;
-    QUIZ_STATE.picked = -1;
-    render();
-  };
+  if (next) next.onclick = quizNext;
   const again = $('#quiz-again');
   if (again) again.onclick = quizStart;
+  const share = $('#quiz-share');
+  if (share) share.onclick = () => {
+    const text = '青大知多少 · 60 秒限时闯关\n得分 ' + quizScoreOf() + ' 分 · 答对 ' + QUIZ_STATE.correct + ' 题 · 最高连击 ' + QUIZ_STATE.maxCombo + '\n来青大导航游戏角挑战。';
+    if (TB.has('share')) TB.share({ title: '青大知多少', desc: text, img: 'https://iceoftea.github.io/QDU-Nav/logo.png', url_query: { target_page: 'games' } });
+    else copyText(text);
+  };
+  // 若倒计时已结束但页面未刷新，兜底结算
+  if (QUIZ_STATE.list.length && !QUIZ_STATE.done && Date.now() >= QUIZ_STATE.endAt) quizFinish();
+}
+
+function quizNext() {
+  if (QUIZ_STATE.done) return;
+  QUIZ_STATE.idx++;
+  if (QUIZ_STATE.idx >= QUIZ_STATE.list.length) {
+    QUIZ_STATE.list = quizShuffle(DATA.quiz || []);
+    QUIZ_STATE.idx = 0;
+  }
+  QUIZ_STATE.picked = -1;
+  render();
 }
 
 /* ---------- FAQ ---------- */
@@ -1034,7 +1102,7 @@ function aboutPage() {
       '<div class="card" style="text-align:center;padding:24px 18px">' +
         '<div style="width:64px;height:64px;border-radius:18px;margin:0 auto;background:var(--brand);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:28px;font-weight:800">导</div>' +
         '<div style="font-family:var(--serif);font-size:22px;font-weight:800;margin-top:10px">青大导航</div>' +
-        '<div class="tiny muted" style="margin-top:3px">贴吧小应用 · v1.14.0</div>' +
+        '<div class="tiny muted" style="margin-top:3px">贴吧小应用 · v1.15.0</div>' +
         '<div class="small muted" style="margin-top:8px;line-height:1.7">把课表、空教室、校园墙、记账、绩点<br>装进一个贴吧小应用</div>' +
         '<div class="row" style="gap:8px;justify-content:center;margin-top:12px">' +
           '<span class="tag">非官方</span><span class="tag tag-gold">公益开源</span><span class="tag tag-accent">数据本地优先</span>' +

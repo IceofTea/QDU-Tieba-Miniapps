@@ -34,6 +34,14 @@ const ROWS = (DATA.rows || []).map((r, i) => ({
 }));
 
 const APPS = DATA.apps || [];
+const GAMES = [
+  { id: 'gameCenter', title: '游戏角', desc: '课间五分钟，玩点青大的', icon: '🎮', color: '#7c3aed', group: '游戏' },
+  { id: 'adventure', title: '青大奇遇记', desc: '文字冒险 · 四年大学生活', icon: '🧭', color: '#0f766e', group: '游戏' },
+  { id: 'leaderTest', title: '校领导测试', desc: '测你像哪位校领导', icon: '🎓', color: '#7c3aed', group: '游戏' },
+  { id: 'guessBuilding', title: '猜楼挑战', desc: '每天一个青大地标', icon: '🏛️', color: '#b45309', group: '游戏' },
+  { id: 'campus2048', title: '青大 2048', desc: '合成校园地标', icon: '🔢', color: '#1b66c9', group: '游戏' }
+];
+const LEADER_TEST = DATA.leaderTest || { dims: [], list: [], qs: [], bias: [] };
 const NOTICES = DATA.notices || [];
 const FAQ = DATA.faq || [];
 const CALENDAR = DATA.calendar || [];
@@ -485,7 +493,7 @@ function emptyBox(icon, text) {
   return '<div class="empty"><span class="big">' + (icon || '📭') + '</span>' + esc(text) + '</div>';
 }
 function tagHtml(text, cls) { return '<span class="tag ' + (cls || '') + '">' + esc(text) + '</span>'; }
-function appById(id) { return APPS.find((a) => a.id === id) || null; }
+function appById(id) { return APPS.concat(GAMES).find((a) => a.id === id) || null; }
 const WALL_VOTES_KEY = 'qdu_nav_wall_votes_v1';
 function votedMap() { return Store.get(WALL_VOTES_KEY, {}); }
 function hasVoted(id) { return !!votedMap()[String(id)]; }

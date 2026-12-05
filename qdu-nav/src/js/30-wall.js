@@ -2,9 +2,28 @@
    30 · 校园墙：列表 / 详情 / 发帖 / 回复 / 投票
    ============================================================ */
 
-const WALL = { tag: 'all', sort: 'hot', q: '', cache: new Map() };
+const WALL = { tag: 'all', sort: 'hot', q: '', status: 'all', cache: new Map(), moreTags: false };
+
+const WALL_KINDS = [
+  { id: 'lost', name: '失物招领', icon: '🔍', desc: '丢了 / 捡到，快速对接', color: '#0f766e', doneText: '已找回' },
+  { id: 'trade', name: '二手集市', icon: '♻️', desc: '闲置流转，当面交易', color: '#b45309', doneText: '已售出' },
+  { id: 'help', name: '求助问答', icon: '🙋', desc: '学业生活，有问必答', color: '#1b66c9', doneText: '已解决' },
+  { id: 'ride', name: '拼单组队', icon: '🚗', desc: '拼车拼单，找搭子', color: '#7c3aed', doneText: '已满员' }
+];
+
+function wallKind(id) { return WALL_KINDS.find((x) => x.id === id) || null; }
 
 function wallPart(id) { return WALL_PARTS.find((x) => x.id === id) || WALL_PARTS[WALL_PARTS.length - 1]; }
+
+function wallStatusOf(p) {
+  const r = p.resource || {};
+  return r.status === 'done' ? 'done' : 'open';
+}
+
+function wallStatusText(p) {
+  const k = wallKind(p.tag);
+  return wallStatusOf(p) === 'done' ? ((k && k.doneText) || '已完成') : '进行中';
+}
 
 Pages.wall = function (route) {
   if (route.args[0] && route.args[0] !== 'mine') return wallDetailPage(route);
@@ -12,30 +31,52 @@ Pages.wall = function (route) {
 };
 
 function wallListPage() {
+  const kinds = WALL_KINDS.map((k) => {
+    const active = WALL.tag === k.id;
+    return '<button class="wall-kind' + (active ? ' active' : '') + '" data-wall-kind="' + k.id + '" style="--wk:' + k.color + '">' +
+      '<span class="wk-ico">' + k.icon + '</span>' +
+      '<span class="wk-name">' + k.name + '</span>' +
+      '<span class="wk-desc">' + k.desc + '</span>' +
+    '</button>';
+  }).join('');
+  const tags = WALL_PARTS.filter((p) => p.id === 'all' || !wallKind(p.id));
   return navTopbar() +
     '<div class="page">' +
-      '<div class="section-head" style="margin-top:14px"><div class="section-title">校园墙</div>' +
-        '<div class="section-sub">求助 · 失物 · 美食 · 二手</div>' +
+      '<div class="section-head" style="margin-top:14px"><div class="section-title">校园互助墙</div>' +
+        '<div class="section-sub">失物 · 二手 · 求助 · 拼单</div>' +
         '<button class="section-more" id="wall-compose">＋ 发帖</button></div>' +
-      '<div class="search-input-wrap">' +
+      '<div class="wall-kinds">' + kinds + '</div>' +
+      '<div class="wall-purpose">不是水贴吧：这里只办四件事——找东西、出闲置、求帮忙、找搭子。</div>' +
+      '<div class="search-input-wrap" style="margin-top:10px">' +
         '<span class="icon">' + ico('search', 17) + '</span>' +
-        '<input class="input search-input" id="wall-search" placeholder="搜帖子标题或内容…" value="' + escAttr(WALL.q) + '">' +
+        '<input class="input search-input" id="wall-search" placeholder="搜物品、地点、课程或关键词…" value="' + escAttr(WALL.q) + '">' +
       '</div>' +
-      '<div class="chips" style="margin-top:10px">' + WALL_PARTS.map((p) =>
-        '<button class="chip ' + (WALL.tag === p.id ? 'active' : '') + '" data-wall-tag="' + p.id + '">' + p.icon + ' ' + p.name + '</button>').join('') + '</div>' +
-      '<div class="seg" style="margin-top:6px">' +
-        '<button class="' + (WALL.sort === 'new' ? 'active' : '') + '" data-wall-sort="new">最新</button>' +
-        '<button class="' + (WALL.sort === 'hot' ? 'active' : '') + '" data-wall-sort="hot">最热</button>' +
+      '<div class="chips" style="margin-top:10px">' +
+        '<button class="chip ' + (WALL.tag === 'all' ? 'active' : '') + '" data-wall-tag="all">🧱 全部</button>' +
+        tags.filter((p) => p.id !== 'all').slice(0, WALL.moreTags ? 99 : 3)
+          .map((p) => '<button class="chip ' + (WALL.tag === p.id ? 'active' : '') + '" data-wall-tag="' + p.id + '">' + p.icon + ' ' + p.name + '</button>').join('') +
+        '<button class="chip" id="wall-more-tags">' + (WALL.moreTags ? '收起' : '更多 ›') + '</button>' +
       '</div>' +
-      '<div id="wall-list" style="margin-top:10px"><div class="sk" style="height:110px;margin-bottom:8px"></div><div class="sk" style="height:110px"></div></div>' +
-      '<div class="tiny muted center" style="padding:14px 0">校园墙由 QDU 公共社区提供 · 请文明发言，谨防诈骗</div>' +
+      '<div class="wall-filter-row">' +
+        '<div class="seg" style="flex:1">' +
+          '<button class="' + (WALL.sort === 'new' ? 'active' : '') + '" data-wall-sort="new">最新</button>' +
+          '<button class="' + (WALL.sort === 'hot' ? 'active' : '') + '" data-wall-sort="hot">最热</button>' +
+        '</div>' +
+        '<select class="select wall-status-select" id="wall-status">' +
+          '<option value="all"' + (WALL.status === 'all' ? ' selected' : '') + '>全部状态</option>' +
+          '<option value="open"' + (WALL.status === 'open' ? ' selected' : '') + '>进行中</option>' +
+          '<option value="done"' + (WALL.status === 'done' ? ' selected' : '') + '>已完成</option>' +
+        '</select>' +
+      '</div>' +
+      '<div id="wall-list" style="margin-top:10px"><div class="wall-loading-tip"><span class="wall-dot"></span>正在连接校园互助墙…</div><div class="sk" style="height:110px;margin-bottom:8px"></div><div class="sk" style="height:110px"></div></div>' +
+      '<div class="tiny muted center" style="padding:14px 0;line-height:1.7">校园互助墙由 QDU 公共社区提供 · 请文明发言，谨防诈骗<br>交易请当面验货，勿提前转账</div>' +
     '</div>';
 }
 
 Pages.wall.after = function (route) {
   if (route.args[0] && route.args[0] !== 'mine') return wallDetailAfter(route);
   const compose = $('#wall-compose');
-  if (compose) compose.onclick = openComposer;
+  if (compose) compose.onclick = () => openComposer(WALL.tag === 'all' ? 'lost' : WALL.tag);
   const search = $('#wall-search');
   if (search) {
     search.addEventListener('input', debounce(() => {
@@ -43,12 +84,23 @@ Pages.wall.after = function (route) {
       loadWallList();
     }, 300));
   }
+  $$('[data-wall-kind]').forEach((btn) => {
+    btn.onclick = () => {
+      const id = btn.getAttribute('data-wall-kind');
+      WALL.tag = WALL.tag === id ? 'all' : id;
+      render();
+    };
+  });
   $$('[data-wall-tag]').forEach((btn) => {
     btn.onclick = () => { WALL.tag = btn.getAttribute('data-wall-tag'); render(); };
   });
+  const moreTags = $('#wall-more-tags');
+  if (moreTags) moreTags.onclick = () => { WALL.moreTags = !WALL.moreTags; render(); };
   $$('[data-wall-sort]').forEach((btn) => {
     btn.onclick = () => { WALL.sort = btn.getAttribute('data-wall-sort'); render(); };
   });
+  const status = $('#wall-status');
+  if (status) status.onchange = () => { WALL.status = status.value; loadWallList(); };
   const list = $('#wall-list');
   if (list) {
     list.onclick = (e) => {
@@ -75,18 +127,29 @@ Pages.wall.after = function (route) {
 
 const WALL_CACHE_KEY = 'qdu_nav_wall_cache_v2';
 
+function wallFilterList(list) {
+  let out = list || [];
+  if (WALL.status !== 'all') out = out.filter((p) => wallStatusOf(p) === WALL.status);
+  if (WALL.q) {
+    const q = WALL.q.toLowerCase();
+    out = out.filter((p) => ((p.title || '') + ' ' + (p.content || '') + ' ' + JSON.stringify(p.resource || {})).toLowerCase().indexOf(q) >= 0);
+  }
+  return out;
+}
+
 async function loadWallList() {
   const box = $('#wall-list');
   if (!box) return;
-  const cacheKey = WALL.tag + '|' + WALL.sort;
+  const cacheKey = WALL.tag + '|' + WALL.sort + '|' + WALL.status;
   let slowTimer = null;
   // 先展示上次缓存，弱网时也能秒开
   if (!WALL.q) {
     const cached = Store.get(WALL_CACHE_KEY, null);
     if (cached && cached.key === cacheKey && Array.isArray(cached.list) && cached.list.length) {
-      const clist = cached.list;
+      const clist = wallFilterList(cached.list);
       WALL.cache = new Map(clist.map((p) => [String(p.id), p]));
-      box.innerHTML = clist.map(wallCardHtml).join('');
+      box.innerHTML = clist.length ? clist.map(wallCardHtml).join('') : wallEmptyHtml();
+      bindWallEmpty();
     }
   }
   slowTimer = setTimeout(() => {
@@ -100,22 +163,15 @@ async function loadWallList() {
       const retry = $('#wall-retry');
       if (retry) retry.onclick = loadWallList;
     }
-  }, 6500);
+  }, 3500);
   try {
     let list = await Wall.list({ tag: WALL.tag, sort: WALL.sort, limit: 40, withReplies: false });
     clearTimeout(slowTimer);
-    if (WALL.q) {
-      const q = WALL.q.toLowerCase();
-      list = list.filter((p) => (p.title + ' ' + p.content).toLowerCase().indexOf(q) >= 0);
-    }
+    list = wallFilterList(list);
     WALL.cache = new Map(list.map((p) => [String(p.id), p]));
     if (!list.length) {
-      box.innerHTML = '<div class="card" style="text-align:center;padding:28px 18px">' +
-        '<div style="font-size:34px">🧱</div><div style="font-size:14px;font-weight:700;margin-top:8px">这里还没有帖子</div>' +
-        '<div class="small muted" style="margin-top:4px">来发第一条，问问同学、出个二手、找找失物</div>' +
-        '<button class="btn btn-primary" style="margin-top:12px" id="wall-empty-compose">发第一条</button></div>';
-      const btn = $('#wall-empty-compose');
-      if (btn) btn.onclick = openComposer;
+      box.innerHTML = wallEmptyHtml();
+      bindWallEmpty();
       return;
     }
     list.forEach((p) => { p.replyCount = (p.replies || []).length; });
@@ -141,6 +197,18 @@ async function loadWallList() {
   }
 }
 
+function wallEmptyHtml() {
+  return '<div class="card" style="text-align:center;padding:28px 18px">' +
+    '<div style="font-size:34px">🧱</div><div style="font-size:14px;font-weight:700;margin-top:8px">这里还没有符合条件的帖子</div>' +
+    '<div class="small muted" style="margin-top:4px">换个分类，或来发第一条：找东西、出闲置、求帮忙、找搭子</div>' +
+    '<button class="btn btn-primary" style="margin-top:12px" id="wall-empty-compose">发第一条</button></div>';
+}
+
+function bindWallEmpty() {
+  const btn = $('#wall-empty-compose');
+  if (btn) btn.onclick = () => openComposer(WALL.tag === 'all' ? 'lost' : WALL.tag);
+}
+
 function saveWallCache(key, list) {
   try {
     Store.set(WALL_CACHE_KEY, {
@@ -154,17 +222,46 @@ function saveWallCache(key, list) {
   } catch { /* noop */ }
 }
 
+function wallResChips(p) {
+  const r = p.resource || {};
+  const chips = [];
+  if (r.kind === 'lost') {
+    if (r.side) chips.push(r.side);
+    if (r.place) chips.push('📍 ' + r.place);
+    if (r.time) chips.push('🕒 ' + r.time);
+  } else if (r.kind === 'trade') {
+    if (r.price) chips.push('¥ ' + r.price);
+    if (r.condition) chips.push(r.condition);
+    if (r.campus) chips.push(r.campus);
+    if (r.place) chips.push('📍 ' + r.place);
+  } else if (r.kind === 'help') {
+    if (r.topic) chips.push(r.topic);
+    if (r.deadline) chips.push('⏳ ' + r.deadline);
+  } else if (r.kind === 'ride') {
+    if (r.activity) chips.push(r.activity);
+    if (r.need) chips.push('还缺 ' + r.need + ' 人');
+    if (r.time) chips.push('🕒 ' + r.time);
+    if (r.place) chips.push('📍 ' + r.place);
+  }
+  return chips.filter(Boolean).slice(0, 4);
+}
+
 function wallCardHtml(p) {
   const part = wallPart(p.tag);
+  const kind = wallKind(p.tag);
   const liked = !!(State.data.wallLikes && State.data.wallLikes[String(p.id)]);
   const replyCount = (p.replies || []).length || p.replyCount || 0;
-  return '<div class="post-card" data-post="' + p.id + '" style="cursor:pointer">' +
-    '<div class="row"><span class="post-tag">' + part.icon + ' ' + esc(part.name) + '</span>' +
-      (p.ptype === 'vote' ? '<span class="tag tag-accent">投票</span>' : '') +
+  const chips = wallResChips(p);
+  const done = wallStatusOf(p) === 'done';
+  return '<div class="post-card wall-card' + (done ? ' is-done' : '') + '" data-post="' + p.id + '" style="cursor:pointer">' +
+    '<div class="row"><span class="post-tag" style="' + (kind ? 'background:' + kind.color + '1a;color:' + kind.color : '') + '">' +
+      (kind ? kind.icon : part.icon) + ' ' + esc(kind ? kind.name : part.name) + '</span>' +
+      (done ? '<span class="wall-done">' + esc(wallStatusText(p)) + '</span>' : (kind ? '<span class="wall-open">进行中</span>' : '')) +
       (p.anonymous ? '<span class="tag">匿名</span>' : '') +
       '<span class="tiny muted" style="margin-left:auto">' + timeAgo(p.created_at) + '</span></div>' +
     '<div class="post-title" style="margin-top:7px">' + esc(p.title || '无标题') + '</div>' +
-    '<div class="post-text">' + esc(plainText(p.content).slice(0, 160)) + '</div>' +
+    '<div class="post-text">' + esc(plainText(p.content).slice(0, 140)) + '</div>' +
+    (chips.length ? '<div class="wall-chips">' + chips.map((c) => '<span>' + esc(c) + '</span>').join('') + '</div>' : '') +
     '<div class="post-meta"><span>' + esc(p.author || '匿名同学') + '</span>' +
       '<span>' + (p.views || 0) + ' 浏览</span>' +
       (replyCount ? '<span>' + replyCount + ' 回复</span>' : '') + '</div>' +
@@ -232,14 +329,53 @@ function wallDetailAfter(route) {
   });
 }
 
+function wallInfoHtml(p) {
+  const r = p.resource || {};
+  if (!r.kind) return '';
+  const rows = [];
+  if (r.kind === 'lost') {
+    if (r.side) rows.push(['情况', r.side]);
+    if (r.item) rows.push(['物品', r.item]);
+    if (r.place) rows.push(['地点', r.place]);
+    if (r.time) rows.push(['时间', r.time]);
+  } else if (r.kind === 'trade') {
+    if (r.item) rows.push(['物品', r.item]);
+    if (r.price) rows.push(['价格', '¥ ' + r.price]);
+    if (r.condition) rows.push(['成色', r.condition]);
+    if (r.campus) rows.push(['校区', r.campus]);
+    if (r.place) rows.push(['交易地点', r.place]);
+  } else if (r.kind === 'help') {
+    if (r.topic) rows.push(['类型', r.topic]);
+    if (r.deadline) rows.push(['希望解决', r.deadline]);
+  } else if (r.kind === 'ride') {
+    if (r.activity) rows.push(['拼什么', r.activity]);
+    if (r.need) rows.push(['还缺', r.need + ' 人']);
+    if (r.time) rows.push(['时间', r.time]);
+    if (r.place) rows.push(['集合地点', r.place]);
+  }
+  if (!rows.length && !r.contact) return '';
+  return '<div class="wall-info">' +
+    rows.map((x) => '<div class="wi-row"><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>').join('') +
+    (r.contact && wallStatusOf(p) !== 'done'
+      ? '<button class="btn btn-sm btn-soft wi-contact" id="wall-copy-contact">📋 复制联系方式</button>'
+      : '') +
+  '</div>';
+}
+
+function isMyWallPost(p) {
+  return (State.data.myPosts || []).some((x) => String(x.id) === String(p.id));
+}
+
 function renderWallDetail(post) {
   const box = $('#wall-detail');
   if (!box) return;
   const part = wallPart(post.tag);
+  const kind = wallKind(post.tag);
   const liked = !!(State.data.wallLikes && State.data.wallLikes[String(post.id)]);
   const replies = post.replies || [];
   const vote = post.vote;
   const voted = hasVoted(post.id);
+  const done = wallStatusOf(post) === 'done';
   const voteHtml = vote && Array.isArray(vote.options) ? (
     '<div class="card" style="margin-top:12px;background:var(--brand-soft);border-color:transparent">' +
       '<div style="font-size:13px;font-weight:800">🗳️ ' + esc(vote.question || post.title) + '</div>' +
@@ -257,15 +393,17 @@ function renderWallDetail(post) {
 
   box.innerHTML =
     '<div class="card" style="padding:16px">' +
-      '<div class="row"><span class="post-tag">' + part.icon + ' ' + esc(part.name) + '</span>' +
-        (post.ptype === 'vote' ? '<span class="tag tag-accent">投票</span>' : '') +
+      '<div class="row"><span class="post-tag" style="' + (kind ? 'background:' + kind.color + '1a;color:' + kind.color : '') + '">' +
+        (kind ? kind.icon + ' ' + esc(kind.name) : part.icon + ' ' + esc(part.name)) + '</span>' +
+        (done ? '<span class="wall-done">' + esc(wallStatusText(post)) + '</span>' : '<span class="wall-open">进行中</span>') +
         '<span class="tiny muted" style="margin-left:auto">' + timeAgo(post.created_at) + '</span></div>' +
       '<div style="font-size:20px;font-weight:800;line-height:1.4;margin:9px 0 6px">' + esc(post.title || '无标题') + '</div>' +
       '<div class="row" style="gap:8px;margin-bottom:10px">' +
         '<div class="c-avatar" style="width:28px;height:28px;font-size:11px">' + esc((post.author || '同').slice(0, 1)) + '</div>' +
         '<span class="small">' + esc(post.author || '匿名同学') + '</span>' +
         '<span class="tiny muted">' + (post.views || 0) + ' 浏览</span></div>' +
-      '<div style="font-size:14px;line-height:1.9;white-space:pre-wrap;word-break:break-word">' + esc(plainText(post.content)) + '</div>' +
+      wallInfoHtml(post) +
+      '<div style="font-size:14px;line-height:1.9;white-space:pre-wrap;word-break:break-word;margin-top:10px">' + esc(plainText(post.content)) + '</div>' +
       voteHtml +
       '<div class="post-actions" style="margin-top:14px">' +
         '<button data-detail-like class="' + (liked ? 'on' : '') + '">👍 ' + (post.likes || 0) + '</button>' +
@@ -274,6 +412,8 @@ function renderWallDetail(post) {
         '<button data-detail-tieba>↗ 分享到贴吧</button>' +
         '<button data-detail-report>⚑ 举报</button>' +
       '</div>' +
+      (isMyWallPost(post) ? '<button class="btn btn-sm ' + (done ? 'btn-soft' : 'btn-primary') + ' btn-block" style="margin-top:10px" id="wall-status-toggle">' +
+        (done ? '重新开启这条帖子' : '标记为' + esc(wallStatusText(post) === '进行中' ? ((wallKind(post.tag) || {}).doneText || '已完成') : '已完成')) + '</button>' : '') +
     '</div>' +
 
     '<div class="section">' +
@@ -300,6 +440,31 @@ function renderWallDetail(post) {
 
   const likeBtn = box.querySelector('[data-detail-like]');
   if (likeBtn) likeBtn.onclick = () => toggleWallLike(post, likeBtn);
+  const contact = box.querySelector('#wall-copy-contact');
+  if (contact) contact.onclick = () => {
+    const r = post.resource || {};
+    if (r.contact) copyText(r.contact);
+    else toast('发布者没有留下联系方式');
+  };
+  const statusBtn = box.querySelector('#wall-status-toggle');
+  if (statusBtn) statusBtn.onclick = async () => {
+    const r = Object.assign({}, post.resource || {});
+    const next = wallStatusOf(post) === 'done' ? 'open' : 'done';
+    r.status = next;
+    statusBtn.disabled = true;
+    statusBtn.textContent = '保存中…';
+    try {
+      await Wall.update(post.id, { resource: r });
+      post.resource = r;
+      toast(next === 'done' ? '已标记为' + ((wallKind(post.tag) || {}).doneText || '已完成') : '已重新开启');
+      renderWallDetail(post);
+      loadWallList();
+    } catch (e) {
+      statusBtn.disabled = false;
+      statusBtn.textContent = '操作失败，重试';
+      toast('更新失败：' + (e.message || '网络错误'));
+    }
+  };
   const tieba = box.querySelector('[data-detail-tieba]');
   if (tieba) tieba.onclick = () => TB.discussPost(post);
   const cardBtn = box.querySelector('[data-detail-card]');
@@ -524,64 +689,125 @@ async function castWallVote(post, index) {
   try { await Wall.vote(post, index); } catch { /* 本地已生效 */ }
 }
 
-/* ---------- 发帖 ---------- */
-function openComposer() {
-  const parts = WALL_PARTS.filter((p) => p.id !== 'all');
+/* ---------- 发帖（结构化互助模板） ---------- */
+const WALL_FIELDS = {
+  lost: [
+    { k: 'side', label: '情况', type: 'select', opts: ['我丢了东西', '我捡到东西'] },
+    { k: 'item', label: '物品', ph: '校园卡 / 耳机 / 钥匙…', required: true },
+    { k: 'place', label: '地点', ph: '博文楼 302 / 图书馆二楼…', required: true },
+    { k: 'time', label: '时间', ph: '今天 15:00 左右' },
+    { k: 'contact', label: '联系方式', ph: 'QQ / 微信（选填，仅详情页可见）' }
+  ],
+  trade: [
+    { k: 'item', label: '物品', ph: '自行车 / 教材 / 台灯…', required: true },
+    { k: 'price', label: '价格（元）', ph: '50', type: 'number', required: true },
+    { k: 'condition', label: '成色', type: 'select', opts: ['全新', '九成新', '八成新', '能用就行'] },
+    { k: 'campus', label: '交易校区', type: 'select', opts: ['浮山校区', '金家岭校区', '松山校区', '线上'] },
+    { k: 'place', label: '交易地点', ph: '滢园门口 / 快递站…' },
+    { k: 'contact', label: '联系方式', ph: 'QQ / 微信（选填，仅详情页可见）' }
+  ],
+  help: [
+    { k: 'topic', label: '问题类型', type: 'select', opts: ['选课/课程', '考试/复习', '保研/考研', '实习/就业', '生活/办事', '其他'] },
+    { k: 'deadline', label: '希望解决时间', ph: '本周内 / 期末前…' },
+    { k: 'contact', label: '联系方式', ph: 'QQ / 微信（选填，仅详情页可见）' }
+  ],
+  ride: [
+    { k: 'activity', label: '拼什么', ph: '拼车去机场 / 拼单奶茶 / 组队打球…', required: true },
+    { k: 'need', label: '还缺几人', ph: '2', type: 'number' },
+    { k: 'time', label: '时间', ph: '周六上午 9 点' },
+    { k: 'place', label: '集合地点', ph: '校门口 / 体育馆…' },
+    { k: 'contact', label: '联系方式', ph: 'QQ / 微信（选填，仅详情页可见）' }
+  ]
+};
+
+const WALL_TITLE_PH = {
+  lost: '如：在博文楼丢了一张校园卡',
+  trade: '如：出九成新自行车，可小刀',
+  help: '如：求问线性代数期末怎么复习',
+  ride: '如：周六拼车去胶东机场，还缺 2 人'
+};
+
+function wallFieldHtml(f) {
+  if (f.type === 'select') {
+    return '<div class="field"><label class="field-label">' + esc(f.label) + (f.required ? ' *' : '') + '</label>' +
+      '<select class="select" id="cp-f-' + f.k + '">' + (f.opts || []).map((o) => '<option>' + esc(o) + '</option>').join('') + '</select></div>';
+  }
+  return '<div class="field"><label class="field-label">' + esc(f.label) + (f.required ? ' *' : '') + '</label>' +
+    '<input class="input" id="cp-f-' + f.k + '" type="' + (f.type || 'text') + '" placeholder="' + escAttr(f.ph || '') + '"></div>';
+}
+
+function openComposer(kind) {
+  let cur = wallKind(kind) ? kind : 'lost';
+  const kindBtns = WALL_KINDS.map((k) =>
+    '<button class="wall-kind-mini' + (k.id === cur ? ' active' : '') + '" data-cp-kind="' + k.id + '" style="--wk:' + k.color + '">' +
+      k.icon + ' ' + k.name + '</button>').join('');
   const body =
-    '<div class="field"><label class="field-label">标题</label>' +
-      '<input class="input" id="cp-title" maxlength="60" placeholder="一句话说清楚（最多 60 字）"></div>' +
-    '<div class="field"><label class="field-label">正文</label>' +
-      '<textarea class="textarea" id="cp-content" maxlength="2000" placeholder="补充细节：时间、地点、需求、预算…"></textarea></div>' +
-    '<div class="row" style="gap:8px">' +
-      '<div class="field" style="flex:1"><label class="field-label">分区</label>' +
-        '<select class="select" id="cp-tag">' + parts.map((p) => '<option value="' + p.id + '">' + p.icon + ' ' + p.name + '</option>').join('') + '</select></div>' +
-      '<div class="field" style="flex:1"><label class="field-label">身份</label>' +
-        '<label class="row" style="gap:6px;height:42px;font-size:12px"><input type="checkbox" id="cp-anon"> 匿名发布</label></div>' +
-    '</div>' +
-    '<label class="row" style="gap:8px;font-size:12px;margin:2px 0 8px"><input type="checkbox" id="cp-vote"> 同时发起投票</label>' +
-    '<div id="cp-vote-box" style="display:none">' +
-      '<div class="field"><label class="field-label">投票选项（2-4 个）</label>' +
-        '<input class="input" id="cp-opt-0" placeholder="选项 1" style="margin-bottom:6px">' +
-        '<input class="input" id="cp-opt-1" placeholder="选项 2" style="margin-bottom:6px">' +
-        '<input class="input" id="cp-opt-2" placeholder="选项 3（选填）" style="margin-bottom:6px">' +
-        '<input class="input" id="cp-opt-3" placeholder="选项 4（选填）">' +
-      '</div>' +
-    '</div>' +
-    '<div class="tiny muted" style="margin-top:8px">发布即表示同意社区规范；请勿发布广告、隐私或人身攻击内容。优质帖 +5 积分。</div>';
-  openModal(modalShell('发一条校园墙', body,
+    '<div class="field"><label class="field-label">发布类型</label>' +
+      '<div class="wall-kind-picker">' + kindBtns + '</div></div>' +
+    '<div id="cp-fields"></div>' +
+    '<div class="field"><label class="field-label">标题 *</label>' +
+      '<input class="input" id="cp-title" maxlength="60" placeholder="' + escAttr(WALL_TITLE_PH[cur]) + '"></div>' +
+    '<div class="field"><label class="field-label">详细描述 *</label>' +
+      '<textarea class="textarea" id="cp-content" maxlength="1200" placeholder="补充细节：物品特征、交易要求、问题背景…"></textarea></div>' +
+    '<label class="row" style="gap:8px;font-size:12px;margin:2px 0 8px"><input type="checkbox" id="cp-anon"> 匿名发布（作者显示为匿名同学）</label>' +
+    '<div class="tiny muted" style="line-height:1.7">按模板填写，信息更全，回复更快。请勿发布广告、隐私或人身攻击内容；交易请当面验货。</div>';
+  openModal(modalShell('发一条互助帖', body,
     '<button class="btn" onclick="closeModal()">取消</button>' +
     '<button class="btn btn-primary" id="cp-send">发布</button>'
   ), {
     onMount(card) {
-      const vote = card.querySelector('#cp-vote');
-      const box = card.querySelector('#cp-vote-box');
-      if (vote && box) vote.onchange = () => { box.style.display = vote.checked ? 'block' : 'none'; };
+      const fieldsBox = card.querySelector('#cp-fields');
+      const title = card.querySelector('#cp-title');
+      const drawFields = () => {
+        fieldsBox.innerHTML = (WALL_FIELDS[cur] || []).map(wallFieldHtml).join('');
+        if (title) title.placeholder = WALL_TITLE_PH[cur] || '';
+        $$('[data-cp-kind]', card).forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-cp-kind') === cur);
+          btn.onclick = () => { cur = btn.getAttribute('data-cp-kind'); drawFields(); };
+        });
+      };
+      drawFields();
       const btn = card.querySelector('#cp-send');
       if (!btn) return;
       btn.onclick = async () => {
-        const title = (card.querySelector('#cp-title').value || '').trim();
-        const content = (card.querySelector('#cp-content').value || '').trim();
-        if (title.length < 2) { toast('标题至少 2 个字'); return; }
-        if (content.length < 5) { toast('正文至少 5 个字'); return; }
-        let voteData = null;
-        if (vote && vote.checked) {
-          const opts = [0, 1, 2, 3].map((i) => (card.querySelector('#cp-opt-' + i).value || '').trim()).filter(Boolean);
-          if (opts.length < 2) { toast('投票至少需要 2 个选项'); return; }
-          voteData = { question: title, options: opts.slice(0, 4), tallies: opts.slice(0, 4).map(() => 0) };
+        const titleVal = (card.querySelector('#cp-title').value || '').trim();
+        const contentVal = (card.querySelector('#cp-content').value || '').trim();
+        if (titleVal.length < 4) { toast('标题至少 4 个字'); return; }
+        if (contentVal.length < 5) { toast('描述至少 5 个字'); return; }
+        const resource = { kind: cur, status: 'open' };
+        for (const f of (WALL_FIELDS[cur] || [])) {
+          const el = card.querySelector('#cp-f-' + f.k);
+          const v = el ? String(el.value || '').trim() : '';
+          if (f.required && !v) { toast('请填写「' + f.label + '」'); return; }
+          if (v) resource[f.k] = v;
         }
+        const summary = [];
+        if (resource.side) summary.push(resource.side);
+        if (resource.item) summary.push('物品：' + resource.item);
+        if (resource.price) summary.push('价格：¥' + resource.price);
+        if (resource.condition) summary.push('成色：' + resource.condition);
+        if (resource.campus) summary.push('校区：' + resource.campus);
+        if (resource.place) summary.push('地点：' + resource.place);
+        if (resource.time) summary.push('时间：' + resource.time);
+        if (resource.topic) summary.push('类型：' + resource.topic);
+        if (resource.deadline) summary.push('希望解决：' + resource.deadline);
+        if (resource.activity) summary.push('活动：' + resource.activity);
+        if (resource.need) summary.push('还缺：' + resource.need + ' 人');
+        if (resource.contact) summary.push('联系方式：' + resource.contact);
+        const fullContent = contentVal + (summary.length ? '\n\n' + summary.join(' · ') : '');
         btn.disabled = true; btn.textContent = '发布中…';
         try {
           const row = await Wall.create({
-            title,
-            content,
-            tag: card.querySelector('#cp-tag').value,
-            type: voteData ? 'vote' : 'normal',
+            title: titleVal,
+            content: fullContent,
+            tag: cur,
+            type: 'normal',
             anonymous: card.querySelector('#cp-anon').checked,
-            vote: voteData
+            resource
           });
-          State.data.myPosts.unshift({ id: (row && row.id) || uid(), title, text: content, ts: Date.now() });
+          State.data.myPosts.unshift({ id: (row && row.id) || uid(), title: titleVal, text: contentVal, ts: Date.now() });
           State.data.myPosts = State.data.myPosts.slice(0, 50);
-          const n = earn(5, '发布校园墙', 'post', 3);
+          const n = earn(5, '发布互助帖', 'post', 3);
           State.save();
           closeModal();
           toast('发布成功' + (n ? ' +' + n + ' 积分' : ''));

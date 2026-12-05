@@ -27,7 +27,7 @@ Pages.tools = function () {
     { id: 'rank', title: '贡献榜', desc: '看看谁在建设校园', icon: '🏆', color: '#b8862e', href: '#/rank', group: '服务' },
     { id: 'about', title: '关于', desc: '数据来源与致谢', icon: 'ℹ️', color: '#5d6b7a', href: '#/about', group: '服务' }
   ];
-  const all = APPS.map((a) => Object.assign({}, a, { href: appHref(a.id) })).concat(quickExtra);
+  const all = APPS.concat(GAMES).map((a) => Object.assign({}, a, { href: appHref(a.id) })).concat(quickExtra);
   for (const g of order) {
     const list = all.filter((a) => a.group === g);
     if (list.length) groups.push({ name: g, list });
@@ -86,7 +86,7 @@ function toolTileHtml(a) {
 function toolsBodyHtml(groups) {
   const q = TOOL_Q.trim().toLowerCase();
   if (q) {
-    const list = APPS.concat([
+    const list = APPS.concat(GAMES).concat([
       { id: 'search', title: '全局搜索', desc: '课程 / 通知 / 问答', icon: '🔎', group: '服务' },
       { id: 'rank', title: '贡献榜', desc: '看看谁在建设校园', icon: '🏆', group: '服务' },
       { id: 'about', title: '关于', desc: '数据来源与致谢', icon: 'ℹ️', group: '服务' }
@@ -111,7 +111,7 @@ Pages.tools.after = function () {
       const box = $('#tool-results');
       const groups = [];
       const order = ['学习', '服务', '生活', '健康', '游戏'];
-      const all = APPS.map((a) => Object.assign({}, a, { href: appHref(a.id) }));
+      const all = APPS.concat(GAMES).map((a) => Object.assign({}, a, { href: appHref(a.id) }));
       for (const g of order) {
         const list = all.filter((a) => a.group === g);
         if (list.length) groups.push({ name: g, list });

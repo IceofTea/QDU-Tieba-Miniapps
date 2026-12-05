@@ -68,6 +68,9 @@ function render() {
   if (typeof stopEatGyro === 'function' && !(route.name === 'tool' && route.args[0] === 'eat')) {
     try { stopEatGyro(); } catch { /* noop */ }
   }
+  if (typeof quizStopTimer === 'function' && !(route.name === 'tool' && route.args[0] === 'quiz')) {
+    try { quizStopTimer(); } catch { /* noop */ }
+  }
   if (Router.current && Router.current !== route.name) {
     Router.scroll[Router.current] = window.scrollY || 0;
   }

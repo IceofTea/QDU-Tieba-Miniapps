@@ -12,7 +12,8 @@ const TT = {
   roomCampus: 'all',
   roomBuilding: 'all',
   pendingRoom: null,
-  calIdx: 0
+  calIdx: 0,
+  view: 'grid'
 };
 
 function ttSeg(active) {
@@ -135,26 +136,22 @@ function ttMyPage() {
   const rows = myCourseRows().filter((c) => c.d === day && courseActive(c, week)).sort((a, b) => a.s - b.s);
   const isToday = week === teachingWeek() && day === dayIndex();
   const hasMine = (State.data.myCourses || []).length > 0;
+  const weekCount = myCourseRows().filter((c) => courseActive(c, week)).length;
   let body = '';
   if (hasMine) {
-    body = ttWeekStrip() + ttDayStrip() +
-      '<div class="card" style="margin-top:10px;display:flex;align-items:center;gap:10px">' +
-        '<div style="width:38px;height:38px;border-radius:12px;background:var(--brand-soft);display:grid;place-items:center;color:var(--brand)">' + ico('calendar', 18) + '</div>' +
-        '<div style="flex:1"><div style="font-size:13px;font-weight:700">' +
-          (isToday ? '今天 · ' : '') + dateLabel(weekDate(week, day)) + ' ' + weekdayName(day) +
-        '</div><div class="tiny muted">第 ' + week + ' 教学周 · ' + (State.data.myCourses.length) + ' 条课程记录</div></div>' +
-        '<button class="btn btn-sm btn-soft" data-nav="#/timetable/rooms">找空教室</button>' +
+    body = '<div class="tt-view-switch">' +
+        '<button class="' + (TT.view === 'grid' ? 'active' : '') + '" data-tt-view="grid">周课表</button>' +
+        '<button class="' + (TT.view === 'list' ? 'active' : '') + '" data-tt-view="list">按天看</button>' +
+        '<span class="tt-view-count">本周 ' + weekCount + ' 节课</span>' +
       '</div>' +
+      ttWeekStrip() +
+      (TT.view === 'grid' ? ttGridViewHtml(week) : ttListViewHtml(week, day)) +
       conflictTipHtml(myConflictPairs()) +
-      '<div class="section" style="margin-top:12px">' +
-        (rows.length ? rows.map((c) => courseCard(c)).join('') :
-          '<div class="empty"><span class="big">🌿</span>这一天没有课，去空教室自习或逛逛校园墙吧' +
-          '<div style="margin-top:12px"><button class="btn btn-sm btn-soft" data-nav="#/timetable/rooms">查看空教室</button></div></div>') +
-      '</div>' +
-      '<div class="row wrap" style="gap:8px;margin-top:8px">' +
+      '<div class="row wrap" style="gap:8px;margin-top:10px">' +
         '<button class="btn btn-sm btn-primary" id="tt-share">📤 分享我的课表</button>' +
-        '<button class="btn btn-sm" id="tt-clear">清空我的课表</button>' +
-        '<button class="btn btn-sm btn-soft" data-nav="#/timetable/all">去全校课表添加课程</button>' +
+        '<button class="btn btn-sm" data-nav="#/timetable/rooms">找空教室</button>' +
+        '<button class="btn btn-sm btn-soft" data-nav="#/timetable/all">去全校课表添加</button>' +
+        '<button class="btn btn-sm" id="tt-clear">清空课表</button>' +
       '</div>';
   } else {
     body = '<div class="card" style="margin-top:14px;text-align:center;padding:24px 18px">' +
@@ -177,6 +174,96 @@ function ttMyPage() {
         '<button class="section-more" id="tt-import">' + (hasMine ? '重新导入' : '导入班级') + '</button></div>' +
       ttSeg('my') +
       body +
+    '</div>';
+}
+
+/* ---------- 周网格课表 ---------- */
+function ttGridViewHtml(week) {
+  const today = dayIndex();
+  const isCur = week === teachingWeek();
+  const times = periodTimes();
+  const total = PERIOD_ROWS || 10;
+  let nowP = 0;
+  if (isCur && today) {
+    const now = nowMinutes();
+    for (let i = 0; i < times.length; i++) {
+      if (now >= minutesOf(times[i][0]) && now <= minutesOf(times[i][1])) { nowP = i + 1; break; }
+    }
+  }
+  const seen = new Set();
+  const list = [];
+  for (const c of myCourseRows()) {
+    if (!courseActive(c, week)) continue;
+    const key = [c.c, c.t, c.cls, c.d, c.s, c.e, c.r].join('|');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    list.push(c);
+  }
+  const slots = {};
+  const covered = {};
+  const conflicts = {};
+  for (const c of list) {
+    if (!slots[c.d]) slots[c.d] = {};
+    if (!covered[c.d]) covered[c.d] = new Set();
+    if (slots[c.d][c.s]) {
+      conflicts[c.d + '-' + c.s] = (conflicts[c.d + '-' + c.s] || 1) + 1;
+      continue;
+    }
+    slots[c.d][c.s] = c;
+    for (let p = c.s; p <= c.e; p++) covered[c.d].add(p);
+  }
+  let head = '<thead><tr><th class="ttg-period"><span>节</span><small>时间</small></th>';
+  for (let d = 1; d <= 7; d++) {
+    const dt = weekDate(week, d);
+    head += '<th class="ttg-day' + (isCur && d === today ? ' is-today' : '') + '">' +
+      '<span>' + weekdayName(d).replace('周', '') + '</span>' +
+      '<small>' + (dt.getMonth() + 1) + '/' + dt.getDate() + '</small></th>';
+  }
+  head += '</tr></thead>';
+  let body = '<tbody>';
+  for (let p = 1; p <= total; p++) {
+    body += '<tr' + (p === 1 ? ' class="ttg-first"' : '') + '>' +
+      '<td class="ttg-period"><b>' + p + '</b><small>' + (times[p - 1] ? times[p - 1][0] : '') + '</small></td>';
+    for (let d = 1; d <= 7; d++) {
+      const c = slots[d] && slots[d][p];
+      if (c) {
+        const span = Math.max(1, Math.min(total - p + 1, c.e - c.s + 1));
+        const conflict = conflicts[d + '-' + p] || 0;
+        body += '<td class="ttg-cell has' + (isCur && d === today ? ' is-today' : '') + '" rowspan="' + span + '" data-tt-course="' + c.i + '">' +
+          '<div class="ttg-course" style="--cc:' + courseColor(c) + '">' +
+            '<div class="ttg-name">' + esc(c.c) + '</div>' +
+            '<div class="ttg-room">' + esc(c.r || '教室待定') + '</div>' +
+            '<div class="ttg-teacher">' + esc(c.t || '') + '</div>' +
+            (conflict ? '<div class="ttg-conflict">+' + conflict + ' 门冲突</div>' : '') +
+          '</div></td>';
+        continue;
+      }
+      if (covered[d] && covered[d].has(p)) continue;
+      body += '<td class="ttg-cell' + (isCur && d === today ? ' is-today' : '') + '">' +
+        (isCur && d === today && p === nowP ? '<span class="ttg-now"></span>' : '') + '</td>';
+    }
+    body += '</tr>';
+  }
+  body += '</tbody>';
+  return '<div class="tt-grid-wrap"><table class="tt-grid-table">' + head + body + '</table></div>' +
+    '<div class="tt-grid-legend"><span><i class="lg-course"></i>课程</span><span><i class="lg-today"></i>今天</span><span>点击课程查看详情与评价</span></div>';
+}
+
+function ttListViewHtml(week, day) {
+  const rows = myCourseRows().filter((c) => c.d === day && courseActive(c, week)).sort((a, b) => a.s - b.s);
+  const isToday = week === teachingWeek() && day === dayIndex();
+  return ttDayStrip() +
+    '<div class="card" style="margin-top:10px;display:flex;align-items:center;gap:10px">' +
+      '<div style="width:38px;height:38px;border-radius:12px;background:var(--brand-soft);display:grid;place-items:center;color:var(--brand)">' + ico('calendar', 18) + '</div>' +
+      '<div style="flex:1"><div style="font-size:13px;font-weight:700">' +
+        (isToday ? '今天 · ' : '') + dateLabel(weekDate(week, day)) + ' ' + weekdayName(day) +
+      '</div><div class="tiny muted">第 ' + week + ' 教学周 · ' + (State.data.myCourses.length) + ' 条课程记录</div></div>' +
+      '<button class="btn btn-sm btn-soft" data-nav="#/timetable/rooms">找空教室</button>' +
+    '</div>' +
+    '<div class="section" style="margin-top:12px">' +
+      (rows.length ? rows.map((c) => courseCard(c)).join('') :
+        '<div class="empty"><span class="big">🌿</span>这一天没有课，去空教室自习或逛逛校园墙吧' +
+        '<div style="margin-top:12px"><button class="btn btn-sm btn-soft" data-nav="#/timetable/rooms">查看空教室</button></div></div>') +
     '</div>';
 }
 
@@ -378,6 +465,15 @@ Pages.timetable.after = function (route) {
   });
   $$('[data-tt-day]').forEach((btn) => {
     btn.onclick = () => { TT.day = Number(btn.getAttribute('data-tt-day')); render(); };
+  });
+  $$('[data-tt-view]').forEach((btn) => {
+    btn.onclick = () => { TT.view = btn.getAttribute('data-tt-view'); render(); };
+  });
+  $$('[data-tt-course]').forEach((el) => {
+    el.onclick = () => {
+      const c = ROWS[Number(el.getAttribute('data-tt-course'))];
+      if (c) openCourseModal(c);
+    };
   });
   // 让周次条自动滚到当前选中周
   setTimeout(() => {
