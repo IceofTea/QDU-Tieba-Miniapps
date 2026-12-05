@@ -34,10 +34,14 @@ function statPanel(title, rows, opt) {
     '<div class="stat-panel-title">' + esc(title) + '</div>' +
     rows.map((r) => {
       const w = Math.max(3, Math.round((Number(r.value) || 0) / max * 100));
-      return '<div class="stat-bar-row">' +
-        '<span class="sbr-label" title="' + escAttr(r.label) + '">' + esc(r.label) + '</span>' +
+      const jump = opt.clickable && r.room;
+      return '<div class="stat-bar-row' + (jump ? ' clickable' : '') + '"' +
+        (jump ? ' data-room-jump="' + escAttr(r.room) + '" role="button" tabindex="0"' : '') + '>' +
+        '<div class="sbr-head">' +
+          '<span class="sbr-label" title="' + escAttr(r.label) + '">' + esc(r.label) + '</span>' +
+          '<span class="sbr-val">' + esc(r.text) + '</span>' +
+        '</div>' +
         '<span class="sbr-track"><i style="width:' + w + '%;background:' + (opt.color || STATS_COLORS.term) + '"></i></span>' +
-        '<span class="sbr-val">' + esc(r.text) + '</span>' +
       '</div>';
     }).join('') +
     (opt.note ? '<div class="stat-note">' + esc(opt.note) + '</div>' : '') +
@@ -90,11 +94,14 @@ Pages.stats = function () {
     text: statNum(t.count)
   }));
 
-  const roomRows = (s.hotRooms || []).map((r) => ({
-    label: r.name,
-    value: r.periods,
-    text: r.periods + ' 节 · ' + statShare(r.periods, total) + '%'
-  }));
+  const roomRows = (s.hotRooms || [])
+    .filter((r) => r && r.name && !/不排教室|线上/.test(r.name))
+    .map((r) => ({
+      label: r.name,
+      value: r.periods,
+      text: r.periods + ' 节 · ' + statShare(r.periods, total) + '%',
+      room: r.name
+    }));
 
   const teacherRows = (s.hotTeachers || []).map((r) => ({
     label: r.name,
@@ -139,10 +146,10 @@ Pages.stats = function () {
   }));
 
   const kpis = [
-    { v: campuses.length || 3, l: '大校区', sub: '含医学部所在校区' },
+    { v: campuses.length || 3, l: '已标注校区', sub: campuses.map((c) => c.name.replace('校区', '')).join(' / ') },
     { v: topCampus ? topCampus.name : '—', l: '最忙校区', sub: topCampus ? statNum(topCampus.count) + ' 条 · ' + statShare(topCampus.count, campusTotal) + '%' : '—', txt: true },
-    { v: topDay ? topDay.day : '—', l: '最忙的一天', sub: topDay ? statNum(topDay.count) + ' 节排课' : '—', txt: true },
-    { v: cols.length || '—', l: '个开课学院', sub: topCol ? '开课最忙：「' + topCol.name + '」' : '—' }
+    { v: topDay ? topDay.day : '—', l: '最忙星期', sub: topDay ? statNum(topDay.count) + ' 节' : '—', txt: true },
+    { v: cols.length || '—', l: '开课学院', sub: topCol ? '开课最忙的是「' + topCol.name + '」' : '—' }
   ];
 
   return '<div class="detail-top">' +
@@ -151,8 +158,8 @@ Pages.stats = function () {
     '</div>' +
     '<div class="page" style="padding-top:4px">' +
       '<div class="stats-head">' +
-        '<div class="stats-title">校园热度 · 课程数据洞察</div>' +
-        '<div class="stats-sub">近 ' + terms.length + ' 个学期共 ' + total + ' 条排课 · 数据来自教务处公开课程总表</div>' +
+        '<div class="stats-title">数据洞察</div>' +
+        '<div class="stats-sub">从近 ' + terms.length + ' 个学期课程总表（' + total + '条排课）看校园进度</div>' +
       '</div>' +
 
       '<div class="stat-kpis">' +
@@ -164,7 +171,7 @@ Pages.stats = function () {
       '</div>' +
 
       (insights.length
-        ? '<div class="stat-insight"><div class="stat-insight-title">💡 数据里的小结论</div>' +
+        ? '<div class="stat-insight"><div class="stat-insight-title">一眼看懂这些数据</div>' +
           '<ul class="stat-insight-list">' + insights.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'
         : '') +
 
@@ -175,7 +182,8 @@ Pages.stats = function () {
 
       statPanel('热门教室', roomRows, {
         color: STATS_COLORS.room,
-        note: '排课最多的教室，去自习可以避开这些时段。'
+        note: '排课最多的教室，点击可查看该教室本周课表；去自习可以避开这些时段。',
+        clickable: true
       }) +
 
       statPanel('热门教师', teacherRows, {
@@ -213,8 +221,32 @@ Pages.stats = function () {
         note: '开课越多，通常意味着该学院的选课竞争越激烈。'
       }) : '') +
 
+      '<button class="btn btn-primary btn-block stat-share" id="stats-share">分享这份数据</button>' +
+
       '<div class="tiny muted center" style="padding:6px 0 14px;line-height:1.7">' +
         '数据来自青岛大学教务处公开课程总表，仅供学习交流<br>以学校官网发布为准' +
       '</div>' +
     '</div>';
+};
+
+Pages.stats.after = function () {
+  const btn = document.getElementById('stats-share');
+  if (btn) {
+    btn.onclick = () => TB.share({
+      title: '青大课程数据洞察 · 近 8 学期 57750 条排课',
+      desc: '最忙校区、最忙星期、热门教室与教师，一张图看懂青大排课',
+      img: 'https://iceoftea.github.io/QDU-Nav/logo.png',
+      url_query: { target_page: 'stats' }
+    });
+  }
+  $$('[data-room-jump]').forEach((el) => {
+    const go = () => {
+      TT.pendingRoom = el.getAttribute('data-room-jump');
+      location.hash = '#/timetable/rooms';
+    };
+    el.onclick = go;
+    el.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+    };
+  });
 };

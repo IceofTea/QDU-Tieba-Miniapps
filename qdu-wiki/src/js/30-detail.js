@@ -6,16 +6,31 @@ function relatedPages(page, n) {
   return PAGES.filter((p) => p.c === page.c && p.i !== page.i).slice(0, n || 4);
 }
 
+function reviewBannerHtml() {
+  const en = wikiLang() === 'en';
+  return '<div class="review-banner" id="review-banner">' +
+    '<div class="rb-head"><span class="rb-ico">🔍</span>' +
+      '<div class="rb-main"><div class="rb-title">' + (en ? 'Review mode' : '巡检模式') + '</div>' +
+      '<div class="rb-sub">' + (en ? 'Is anything missing or wrong on this page?' : '这一页有没有需要补充或更正的内容？') + '</div></div>' +
+      '<button class="rb-close" id="review-close" aria-label="关闭">✕</button></div>' +
+    '<div class="rb-actions">' +
+      '<button class="primary" id="review-ok">' + (en ? '✓ Looks accurate +2' : '✓ 内容准确 +2') + '</button>' +
+      '<button id="review-fix">' + (en ? '✍️ Fix / add' : '✍️ 纠错 / 补充') + '</button>' +
+      '<button id="review-photo">' + (en ? '📷 Add photo' : '📷 拍照补充') + '</button>' +
+    '</div>' +
+  '</div>';
+}
+
 function renderChunks(page, focusChunk) {
   const list = chunksOfPage(page).slice().sort((a, b) => a.i - b.i);
-  if (!list.length) return emptyBox('📄', '这个页面还没有内容');
+  if (!list.length) return emptyBox('📄', wikiLang() === 'en' ? 'This page has no content yet' : '这个页面还没有内容');
   return list.map((c, idx) => {
     const sameTitle = (c.t || '') === (page.t || '') || idx === 0 && /详情|简介/.test(c.t || '');
     return (
       '<section class="chunk" id="chunk-' + c.i + '" data-chunk="' + c.i + '">' +
         (!sameTitle ? '<h3>' + esc(c.t) + '</h3>' : '') +
         mdBlock(c.s) +
-        '<div class="chunk-foot"><button class="chunk-feedback" data-feedback-chunk="' + c.i + '">✍️ 这一节有误或想补充</button></div>' +
+        '<div class="chunk-foot"><button class="chunk-feedback" data-feedback-chunk="' + c.i + '">' + wt('chunkFix') + '</button></div>' +
       '</section>'
     );
   }).join('');
@@ -25,7 +40,7 @@ Pages.page = function (route) {
   const idx = Number(route.args[0]);
   const page = PAGE_BY_ID.get(idx);
   if (!page) {
-    return '<div class="page" style="padding-top:60px">' + emptyBox('📕', '词条不存在或已迁移') +
+    return '<div class="page" style="padding-top:60px">' + emptyBox('📕', wt('notFound')) +
       '<div class="center" style="margin-top:14px"><button class="btn btn-primary" data-nav="#/home">返回首页</button></div></div>';
   }
   const chunks = chunksOfPage(page).slice().sort((a, b) => a.i - b.i);
@@ -36,7 +51,7 @@ Pages.page = function (route) {
   const catIdx = CATS.findIndex((c) => c.n === page.c);
   const toc = chunks.length > 2 ? (
     '<details class="card card-flat" style="margin:12px 0;padding:12px 14px">' +
-      '<summary style="font-size:13px;font-weight:700;cursor:pointer">本页目录 · ' + chunks.length + ' 节</summary>' +
+      '<summary style="font-size:13px;font-weight:700;cursor:pointer">' + wt('toc') + ' · ' + chunks.length + wt('tocUnit') + '</summary>' +
       '<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">' +
       chunks.map((c) => '<button style="text-align:left;font-size:12px;color:var(--ink-2)" data-scroll="chunk-' + c.i + '">§ ' + esc(c.t) + '</button>').join('') +
       '</div></details>'
@@ -51,73 +66,79 @@ Pages.page = function (route) {
       '<button class="icon-btn" id="page-share-top" aria-label="分享">' + ico('share', 16) + '</button>' +
     '</div>' +
     '<article class="article">' +
-      '<div class="article-cat">' + esc(page.c) + '</div>' +
+      '<div class="article-cat">' + esc(catDisplayName({ n: page.c })) + '</div>' +
       '<h1 class="article-title">' + esc(page.t) + '</h1>' +
       '<div class="article-meta">' +
-        '<span>' + chunks.length + ' 个小节</span>' +
-        '<span>·</span><span id="page-views">浏览 —</span>' +
-        '<span>·</span><span id="page-likes">赞 —</span>' +
-        '<span>·</span><span id="page-revs">修订 —</span>' +
-        (note ? '<span class="tag tag-gold">有笔记</span>' : '') +
+        '<span>' + chunks.length + ' ' + wt('sections') + '</span>' +
+        '<span>·</span><span id="page-views">' + wt('views') + '</span>' +
+        '<span>·</span><span id="page-likes">' + wt('likes') + '</span>' +
+        '<span>·</span><span id="page-revs">' + wt('revs') + '</span>' +
+        (note ? '<span class="tag tag-gold">' + wt('hasNote') + '</span>' : '') +
       '</div>' +
+      '<div class="page-engage">' +
+        '<button id="engage-like" class="' + (liked ? 'on' : '') + '"><span class="pe-ico">' + (liked ? '❤️' : '🤍') + '</span><span>有用</span><b id="engage-like-count">—</b></button>' +
+        '<button id="engage-comment"><span class="pe-ico">💬</span><span>评论</span><b id="engage-comment-count">—</b></button>' +
+        '<button id="engage-submit"><span class="pe-ico">✍️</span><span>纠错 / 补充</span></button>' +
+      '</div>' +
+      (route.query.review === '1' ? reviewBannerHtml() : '') +
       toc +
       '<div class="article-body" id="article-body">' + renderChunks(page, route.query.c) + '</div>' +
 
       '<div class="article-actions">' +
         '<button class="act ' + (liked ? 'on' : '') + '" id="act-like">' +
-          '<span class="a-ico">' + (liked ? '❤️' : '🤍') + '</span><span id="act-like-label">点赞</span></button>' +
+          '<span class="a-ico">' + (liked ? '❤️' : '🤍') + '</span><span id="act-like-label">' + wt('like') + '</span></button>' +
         '<button class="act ' + (fav ? 'on' : '') + '" id="act-fav">' +
-          '<span class="a-ico">' + (fav ? '⭐' : '☆') + '</span><span>收藏</span></button>' +
+          '<span class="a-ico">' + (fav ? '⭐' : '☆') + '</span><span>' + wt('fav') + '</span></button>' +
         '<button class="act" id="act-comment">' +
-          '<span class="a-ico">💬</span><span>评论</span></button>' +
+          '<span class="a-ico">💬</span><span>' + wt('comment') + '</span></button>' +
         '<button class="act" id="act-submit">' +
-          '<span class="a-ico">✍️</span><span>纠错</span></button>' +
+          '<span class="a-ico">✍️</span><span>' + wt('fix') + '</span></button>' +
         '<button class="act" id="act-poster">' +
-          '<span class="a-ico">🖼️</span><span>海报</span></button>' +
+          '<span class="a-ico">🖼️</span><span>' + wt('poster') + '</span></button>' +
       '</div>' +
 
       '<div class="row wrap" style="gap:7px;padding:2px 0 10px">' +
-        '<button class="chip" id="act-ai">🤖 问 AI 这一页</button>' +
-        '<button class="chip" id="act-note">📝 ' + (note ? '编辑笔记' : '写笔记') + '</button>' +
-        '<button class="chip" id="act-tieba">💬 去贴吧讨论</button>' +
-        '<button class="chip" id="act-copy">🔗 复制链接</button>' +
+        '<button class="chip" id="act-ai">' + wt('askAi') + '</button>' +
+        '<button class="chip" id="act-note">' + (note ? wt('noteEdit') : wt('noteWrite')) + '</button>' +
+        '<button class="chip" id="act-tieba">' + wt('tieba') + '</button>' +
+        '<button class="chip" id="act-copy">' + wt('copyLink') + '</button>' +
       '</div>' +
 
-      (note ? '<div class="card" style="background:var(--gold-soft);border-color:transparent"><div class="tiny" style="color:var(--gold);font-weight:700;letter-spacing:.1em">我的笔记</div>' +
+      (note ? '<div class="card" style="background:var(--gold-soft);border-color:transparent"><div class="tiny" style="color:var(--gold);font-weight:700;letter-spacing:.1em">' + wt('myNote') + '</div>' +
         '<div class="small" style="margin-top:4px;white-space:pre-wrap">' + esc(note) + '</div></div>' : '') +
 
       '<div class="src-link">' +
-        '<span>内容来自 QDU-Wiki 开源百科</span>' +
-        '<button class="btn btn-sm btn-ghost" id="act-origin" style="margin-left:auto">查看原网页 →</button>' +
+        '<span>' + wt('source') + '</span>' +
+        '<button class="btn btn-sm btn-ghost" id="act-origin" style="margin-left:auto">' + wt('origin') + '</button>' +
       '</div>' +
 
       '<div class="rev-box" id="page-revisions"><div class="sk" style="height:52px"></div></div>' +
 
       '<div class="comments" id="comments">' +
-        '<div class="section-head"><div class="section-title" style="font-size:16px">讨论区</div>' +
+        '<div class="section-head"><div class="section-title" style="font-size:16px">' + wt('discuss') + '</div>' +
           '<span class="section-sub" id="comment-count"></span>' +
-          '<button class="section-more" id="comments-refresh">刷新</button></div>' +
+          '<button class="section-more" id="comments-refresh">' + wt('refresh') + '</button></div>' +
         '<div id="comment-list"><div class="sk" style="height:56px;margin-bottom:8px"></div><div class="sk" style="height:56px"></div></div>' +
         '<div class="comment-form">' +
-          '<textarea class="textarea" id="comment-input" maxlength="1000" placeholder="说说你的经验，或指出这页的错误…"></textarea>' +
-          '<button class="btn btn-primary" id="comment-send">发送</button>' +
+          '<textarea class="textarea" id="comment-input" maxlength="1000" placeholder="' + escAttr(wt('commentPh')) + '"></textarea>' +
+          '<button class="btn btn-primary" id="comment-send">' + wt('send') + '</button>' +
         '</div>' +
-        '<div class="tiny muted center" style="padding:8px 0">评论发布到 QDU 公共社区，请文明发言</div>' +
+        '<div class="tiny muted center" style="padding:8px 0">' + wt('commentTip') + '</div>' +
       '</div>' +
 
-      (rel.length ? '<div class="section"><div class="section-head"><div class="section-title" style="font-size:16px">相关页面</div>' +
-        '<button class="section-more" data-nav="#/category/' + (catIdx >= 0 ? catIdx : 0) + '">同类更多 →</button></div>' +
+      (rel.length ? '<div class="section"><div class="section-head"><div class="section-title" style="font-size:16px">' + wt('related') + '</div>' +
+        '<button class="section-more" data-nav="#/category/' + (catIdx >= 0 ? catIdx : 0) + '">' + wt('moreCat') + '</button></div>' +
         '<div class="related">' + rel.map((p) => (
           '<button class="related-item" data-nav="#/page/' + p.i + '" style="width:100%;text-align:left">' +
             '<span class="r-ico">' + ico('book', 16) + '</span>' +
             '<span class="r-main"><span class="r-name">' + esc(p.t) + '</span>' +
-            '<span class="r-meta">' + esc(p.c) + ' · ' + (p.n || 1) + ' 节</span></span>' +
+            '<span class="r-meta">' + esc(catDisplayName({ n: p.c })) + ' · ' + (p.n || 1) + wt('sectionWord') + '</span></span>' +
             ico('chevron', 14) +
           '</button>'
         )).join('') + '</div></div>' : '') +
 
       '<div class="article-foot center">' +
-        '<button class="btn btn-sm" data-nav="#/home">' + ico('home', 14) + ' 回到首页</button>' +
+        '<button class="btn btn-sm" data-nav="#/home">' + ico('home', 14) + wt('backHome') + '</button>' +
       '</div>' +
     '</article>'
   );
@@ -137,6 +158,22 @@ Pages.page.after = function (route) {
       const el = document.getElementById('chunk-' + route.query.c);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 180);
+  }
+  if (route.query.review === '1') {
+    const intent = route.query.intent;
+    if (intent === 'comment') {
+      setTimeout(() => {
+        const input = $('#comment-input');
+        if (input) {
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => input.focus(), 350);
+        }
+      }, 500);
+    } else if (intent === 'submit') {
+      setTimeout(() => openSubmitModal(page, { type: 'correct' }), 500);
+    } else if (intent === 'image') {
+      setTimeout(() => openSubmitModal(page, { type: 'add', photo: true }), 500);
+    }
   }
 };
 
@@ -160,10 +197,20 @@ function bindPageActions(page) {
       likeBtn.querySelector('.a-ico').textContent = liked ? '❤️' : '🤍';
       const res = await togglePageLike(page);
       const el = $('#page-likes');
-      if (el && res) el.textContent = '赞 ' + fmtNum(res.likes);
+      if (el && res) el.textContent = (wikiLang() === 'en' ? 'likes ' : '赞 ') + fmtNum(res.likes);
+      const eng = $('#engage-like-count');
+      if (eng && res) eng.textContent = fmtNum(res.likes);
+      const engBtn = $('#engage-like');
+      if (engBtn) engBtn.classList.toggle('on', liked);
       if (liked) toast('已点赞');
     };
   }
+  const engageLike = $('#engage-like');
+  if (engageLike) engageLike.onclick = () => { const b = $('#act-like'); if (b) b.click(); };
+  const engageComment = $('#engage-comment');
+  if (engageComment) engageComment.onclick = () => { const b = $('#act-comment'); if (b) b.click(); };
+  const engageSubmit = $('#engage-submit');
+  if (engageSubmit) engageSubmit.onclick = () => openSubmitModal(page);
   const favBtn = $('#act-fav');
   if (favBtn) favBtn.onclick = () => { toggleFavPage(page); fav(); };
   const favTop = $('#page-fav-top');
@@ -176,6 +223,21 @@ function bindPageActions(page) {
   };
   const submitBtn = $('#act-submit');
   if (submitBtn) submitBtn.onclick = () => openSubmitModal(page);
+  const reviewOk = $('#review-ok');
+  if (reviewOk) reviewOk.onclick = () => {
+    const n = earn(2, '巡检百科', 'review', 1);
+    if (!n) { toast('今天已经巡检过啦，可以继续纠错或补充'); return; }
+    reviewOk.classList.add('done');
+    reviewOk.textContent = wikiLang() === 'en' ? '✓ Reviewed' : '✓ 已巡检';
+    toast('巡检 +2 共建值 · 感谢确认');
+    TB.haptic();
+  };
+  const reviewClose = $('#review-close');
+  if (reviewClose) reviewClose.onclick = () => Router.go('#/page/' + page.i);
+  const reviewFix = $('#review-fix');
+  if (reviewFix) reviewFix.onclick = () => openSubmitModal(page, { type: 'correct' });
+  const reviewPhoto = $('#review-photo');
+  if (reviewPhoto) reviewPhoto.onclick = () => openSubmitModal(page, { type: 'add', photo: true });
   const posterBtn = $('#act-poster');
   if (posterBtn) posterBtn.onclick = () => openPosterModal(page);
   const aiBtn = $('#act-ai');
@@ -233,15 +295,25 @@ async function loadPageStats(page) {
     if (!stats) return;
     const views = Counter.countOf(stats, key);
     const viewEl = $('#page-views');
-    if (viewEl && views != null) viewEl.textContent = '浏览 ' + fmtNum(views);
+    if (viewEl && views != null) viewEl.textContent = (wikiLang() === 'en' ? 'views ' : '浏览 ') + fmtNum(views);
     const likes = (stats.likes || []).find((x) => x.name === key);
     const likeEl = $('#page-likes');
-    if (likeEl) likeEl.textContent = '赞 ' + fmtNum(likes ? likes.v : 0);
+    if (likeEl) likeEl.textContent = (wikiLang() === 'en' ? 'likes ' : '赞 ') + fmtNum(likes ? likes.v : 0);
+    const engLike = $('#engage-like-count');
+    if (engLike) engLike.textContent = fmtNum(likes ? likes.v : 0);
   } catch { /* noop */ }
 }
 
 /* ---------- 本页修订记录 ---------- */
 const REV_TYPE_NAME = { correct: '纠错', add: '补充', new: '新词条', other: '建议' };
+
+function openPhotoViewer(src) {
+  if (!src) { toast('照片加载失败'); return; }
+  openModal(modalShell('现场照片',
+    '<div class="photo-viewer"><img src="' + escAttr(src) + '" alt="投稿照片"></div>',
+    '<button class="btn" onclick="closeModal()">关闭</button>'
+  ));
+}
 
 async function loadPageRevisions(page) {
   const box = $('#page-revisions');
@@ -249,16 +321,17 @@ async function loadPageRevisions(page) {
   try {
     const list = await WikiCloud.pageSubmissions(page.i, 3);
     const cnt = $('#page-revs');
-    if (cnt) cnt.textContent = list.length ? '修订 ' + list.length + (list.length >= 3 ? '+' : '') : '待你修订';
+    const en = wikiLang() === 'en';
+    if (cnt) cnt.textContent = list.length ? (en ? 'revisions ' : '修订 ') + list.length + (list.length >= 3 ? '+' : '') : (en ? 'none yet' : '待你修订');
     if (!list.length) {
-      box.innerHTML = '<div class="rev-empty"><span>这一页还没有修订记录</span>' +
-        '<button id="rev-first">发现错误？点这里反馈 →</button></div>';
+      box.innerHTML = '<div class="rev-empty"><span>' + (en ? 'No revisions yet.' : '这一页还没有修订记录') + '</span>' +
+        '<button id="rev-first">' + (en ? 'Found an error? Report it →' : '发现错误？点这里反馈 →') + '</button></div>';
       const first = $('#rev-first');
       if (first) first.onclick = () => openSubmitModal(page);
       return;
     }
-    box.innerHTML = '<div class="rev-head"><div class="rev-title">本页修订 · ' + list.length + ' 条</div>' +
-      '<div class="tiny muted">编辑会参考这些建议</div></div>' +
+    box.innerHTML = '<div class="rev-head"><div class="rev-title">' + (en ? 'Revisions · ' + list.length : '本页修订 · ' + list.length + ' 条') + '</div>' +
+      '<div class="tiny muted">' + (en ? 'Editors review these suggestions.' : '编辑会参考这些建议') + '</div></div>' +
       list.map((r) => {
         const res = r.resource || {};
         const type = REV_TYPE_NAME[res.type] || '建议';
@@ -268,6 +341,8 @@ async function loadPageRevisions(page) {
           (chunk ? '<span class="rev-chunk">' + esc(chunk) + '</span>' : '') +
           '<span class="rev-time">' + timeAgo(r.created_at) + '</span></div>' +
           '<div class="rev-text">' + esc(plainText(r.content).slice(0, 120)) + '</div>' +
+          (res.image ? '<button class="rev-photo" data-rev-photo aria-label="查看投稿照片">' +
+            '<img src="' + escAttr(res.image) + '" alt="投稿照片" loading="lazy"></button>' : '') +
           '<div class="rev-foot"><span>' + esc(r.anonymous ? '匿名同学' : (r.author || '同学')) + '</span>' +
           '<button class="rev-like" data-rev-like="' + r.id + '" data-rev-likes="' + (r.likes || 0) + '">👍 有用 ' + (r.likes || 0) + '</button></div>' +
         '</div>';
@@ -281,6 +356,12 @@ async function loadPageRevisions(page) {
 }
 
 function bindRevisionLikes(root) {
+  $$('[data-rev-photo]', root).forEach((btn) => {
+    btn.onclick = () => {
+      const img = btn.querySelector('img');
+      if (img) openPhotoViewer(img.src);
+    };
+  });
   $$('[data-rev-like]', root).forEach((btn) => {
     btn.onclick = async () => {
       const id = btn.getAttribute('data-rev-like');
@@ -303,17 +384,23 @@ async function loadComments(page, force) {
   if (force) listEl.innerHTML = '<div class="sk" style="height:56px"></div>';
   try {
     const thread = await WikiCloud.threadFor(page, false);
+    const en = wikiLang() === 'en';
+    const emptyTip = en ? 'No comments yet. Be the first to share.' : '还没有讨论，来写第一条吧';
     if (!thread) {
-      listEl.innerHTML = '<div class="card card-flat" style="text-align:center;padding:18px"><div class="small muted">还没有讨论，来写第一条吧</div></div>';
+      listEl.innerHTML = '<div class="card card-flat" style="text-align:center;padding:18px"><div class="small muted">' + emptyTip + '</div></div>';
       if (countEl) countEl.textContent = '';
+      const engCount = $('#engage-comment-count');
+      if (engCount) engCount.textContent = '0';
       return;
     }
     WikiCloud.bumpView(thread);
     const comments = await WikiCloud.comments(thread.id);
     if (!Array.isArray(comments)) throw new Error('bad data');
-    if (countEl) countEl.textContent = comments.length ? comments.length + ' 条' : '';
+    if (countEl) countEl.textContent = comments.length ? comments.length + (en ? ' comments' : ' 条') : '';
+    const engCount = $('#engage-comment-count');
+    if (engCount) engCount.textContent = String(comments.length || 0);
     if (!comments.length) {
-      listEl.innerHTML = '<div class="card card-flat" style="text-align:center;padding:18px"><div class="small muted">还没有讨论，来写第一条吧</div></div>';
+      listEl.innerHTML = '<div class="card card-flat" style="text-align:center;padding:18px"><div class="small muted">' + emptyTip + '</div></div>';
       return;
     }
     listEl.innerHTML = comments.map((c) => commentHtml(c)).join('');
@@ -341,8 +428,8 @@ async function loadComments(page, force) {
     });
   } catch (e) {
     listEl.innerHTML = '<div class="card card-flat" style="text-align:center;padding:18px">' +
-      '<div class="small muted">社区暂时连不上，可以稍后刷新，或去贴吧发帖讨论</div>' +
-      '<button class="btn btn-sm btn-soft" style="margin-top:8px" id="comments-tieba">去贴吧讨论</button></div>';
+      '<div class="small muted">' + (wikiLang() === 'en' ? 'Community is unavailable right now. Refresh later or discuss on Tieba.' : '社区暂时连不上，可以稍后刷新，或去贴吧发帖讨论') + '</div>' +
+      '<button class="btn btn-sm btn-soft" style="margin-top:8px" id="comments-tieba">' + (wikiLang() === 'en' ? 'Discuss on Tieba' : '去贴吧讨论') + '</button></div>';
     const btn = $('#comments-tieba');
     if (btn) btn.onclick = () => discussOnTieba(page);
   }
@@ -428,6 +515,39 @@ function readSubmitDraft(pageId) {
   } catch { return null; }
 }
 
+/** 投稿照片：压缩到约 120KB 内，随 resource.image 一起提交 */
+function readWikiPhoto(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type || '')) { reject(new Error('请选择图片文件')); return; }
+    if (file.size > 12 * 1024 * 1024) { reject(new Error('图片太大，请选择 12MB 以内的图片')); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('读取图片失败'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('图片格式不支持'));
+      img.onload = () => {
+        const draw = (maxSide) => {
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          return canvas;
+        };
+        const pick = (maxSide, quality) => draw(maxSide).toDataURL('image/jpeg', quality);
+        let data = pick(900, 0.72);
+        if (data.length * 0.75 > 120 * 1024) data = pick(760, 0.62);
+        if (data.length * 0.75 > 120 * 1024) data = pick(640, 0.55);
+        if (data.length * 0.75 > 140 * 1024) { reject(new Error('图片压缩后仍偏大，请换一张')); return; }
+        resolve(data);
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function openSubmitModal(page, opts) {
   opts = opts || {};
   const chunk = opts.chunk || null;
@@ -458,8 +578,15 @@ function openSubmitModal(page, opts) {
     '<div class="field"><label class="field-label">联系方式（选填，便于核实）</label>' +
       '<input class="input" id="sub-contact" maxlength="60" placeholder="QQ / 微信 / 贴吧 ID" value="' +
         escAttr(initialContact) + '"></div>' +
+    '<div class="field"><label class="field-label">现场照片（选填）</label>' +
+      '<input type="file" id="sub-photo" accept="image/*" capture="environment" style="display:none">' +
+      '<button type="button" class="btn btn-sm ' + (opts.photo ? 'btn-primary' : 'btn-soft') + '" id="sub-photo-pick">📷 选择 / 拍摄照片</button>' +
+      '<div class="sub-photo-preview" id="sub-photo-preview" hidden><img alt="投稿照片">' +
+        '<button type="button" id="sub-photo-remove" aria-label="移除照片">✕</button></div>' +
+      '<div class="tiny muted" id="sub-photo-tip" style="margin-top:4px">' +
+        (opts.photo ? '拍一张食堂、宿舍、通知栏或校园设施的现场照片，比文字更直观。' : '照片会压缩后随投稿提交，用于补充现场信息。') + '</div></div>' +
     '<label class="row" style="gap:8px;font-size:12px;color:var(--ink-2)"><input type="checkbox" id="sub-anon"> 匿名提交</label>' +
-    '<div class="tiny muted" style="margin-top:10px">投稿会进入公共社区待整理区，管理员核实后更新百科。优质投稿 +20 积分。' +
+    '<div class="tiny muted" style="margin-top:10px">投稿会进入公共社区待整理区，管理员核实后更新百科。优质投稿 +20 共建值，带照片再 +5。' +
       (draft ? '<br><b style="color:var(--brand)">已恢复上次未提交的草稿</b>' : '') + '</div>';
   openModal(modalShell(chunk ? '反馈这一节' : '纠错 / 投稿', body,
     '<button class="btn" onclick="closeModal()">取消</button>' +
@@ -473,6 +600,45 @@ function openSubmitModal(page, opts) {
       const hint = card.querySelector('#sub-hint');
       const count = card.querySelector('#sub-count');
       const btn = card.querySelector('#sub-send');
+      let photoData = '';
+      const photoInput = card.querySelector('#sub-photo');
+      const photoPick = card.querySelector('#sub-photo-pick');
+      const photoPreview = card.querySelector('#sub-photo-preview');
+      const photoTip = card.querySelector('#sub-photo-tip');
+      if (photoPick && photoInput) {
+        photoPick.onclick = () => photoInput.click();
+        photoInput.onchange = async () => {
+          const f = photoInput.files && photoInput.files[0];
+          if (!f) return;
+          photoPick.disabled = true;
+          photoPick.textContent = '压缩中…';
+          try {
+            photoData = await readWikiPhoto(f);
+            const kb = Math.max(1, Math.round(photoData.length * 0.75 / 1024));
+            if (photoPreview) {
+              photoPreview.hidden = false;
+              const im = photoPreview.querySelector('img');
+              if (im) im.src = photoData;
+            }
+            photoPick.textContent = '重新选择照片';
+            if (photoTip) photoTip.textContent = '已添加照片 · ' + kb + ' KB · 提交后可在本页修订记录查看';
+          } catch (e) {
+            photoData = '';
+            photoPick.textContent = '📷 选择 / 拍摄照片';
+            toast(e.message || '图片处理失败');
+          } finally {
+            photoPick.disabled = false;
+          }
+        };
+        const removePhoto = card.querySelector('#sub-photo-remove');
+        if (removePhoto) removePhoto.onclick = () => {
+          photoData = '';
+          photoInput.value = '';
+          if (photoPreview) photoPreview.hidden = true;
+          photoPick.textContent = '📷 选择 / 拍摄照片';
+          if (photoTip) photoTip.textContent = '照片会压缩后随投稿提交，用于补充现场信息。';
+        };
+      }
       const syncCount = () => { if (count && contentEl) count.textContent = contentEl.value.length; };
       const saveDraft = () => {
         if (!contentEl) return;
@@ -500,6 +666,11 @@ function openSubmitModal(page, opts) {
       btn.onclick = async () => {
         const content = (contentEl.value || '').trim();
         if (content.length < 10) { toast('请至少写 10 个字'); contentEl.focus(); return; }
+        if (opts.photo && !photoData) {
+          toast('拍照补充需要附一张照片；只写文字可以改用「纠错 / 补充」');
+          if (photoPick) photoPick.focus();
+          return;
+        }
         const type = typeEl.value;
         const chunkTitle = chunk ? (chunk.t || '') : '';
         const full = chunkTitle && content.indexOf('【针对小节') < 0
@@ -516,7 +687,8 @@ function openSubmitModal(page, opts) {
             content: full,
             ref: (sourceEl.value || '').trim(),
             contact: (contactEl.value || '').trim(),
-            anonymous: card.querySelector('#sub-anon').checked
+            anonymous: card.querySelector('#sub-anon').checked,
+            image: photoData
           });
           try { Store.del(SUB_DRAFT_KEY); } catch { /* noop */ }
           State.data.submitCount = (State.data.submitCount || 0) + 1;
@@ -528,13 +700,20 @@ function openSubmitModal(page, opts) {
             text: full,
             chunkTitle,
             status: 'pending',
+            hasImage: !!photoData,
             ts: Date.now()
           });
           State.data.mySubmissions = State.data.mySubmissions.slice(0, 100);
           const n = earn(20, '百科投稿', 'submit', 3);
+          const ni = photoData ? earn(5, '拍照补充', 'image', 2) : 0;
+          const nr = Router.parse().query.review === '1' ? earn(2, '巡检百科', 'review', 1) : 0;
           State.save();
           closeModal();
-          toast('投稿已提交' + (n ? ' +' + n + ' 积分' : '') + '，感谢你让百科更准确');
+          const gains = [];
+          if (n) gains.push('+' + n);
+          if (ni) gains.push('拍照 +' + ni);
+          if (nr) gains.push('巡检 +' + nr);
+          toast('投稿已提交' + (gains.length ? ' · ' + gains.join(' · ') + ' 共建值' : '') + '，感谢你让百科更准确');
           TB.haptic();
           if (Router.parse().name === 'page' && String(Router.parse().args[0]) === String(pageId)) {
             loadPageRevisions(page);
@@ -601,7 +780,7 @@ function drawWikiPoster(canvas, page) {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, '#143e33'); g.addColorStop(.55, '#1e5b49'); g.addColorStop(1, '#2b6d57');
+  g.addColorStop(0, '#241d52'); g.addColorStop(.55, '#3f337b'); g.addColorStop(1, '#4a3f8f');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
   // 纹理
@@ -690,7 +869,7 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function openPosterModal(page) {
   openModal(modalShell('生成词条海报',
-    '<canvas id="poster-canvas" style="width:100%;border-radius:16px;display:block;background:#143e33"></canvas>' +
+    '<canvas id="poster-canvas" style="width:100%;border-radius:16px;display:block;background:#241d52"></canvas>' +
     '<div class="tiny muted center" style="margin-top:8px">3:4 竖版海报 · 1080×1440</div>',
     '<button class="btn" id="poster-save">保存图片</button>' +
     '<button class="btn btn-primary" id="poster-publish">分享到贴吧</button>'

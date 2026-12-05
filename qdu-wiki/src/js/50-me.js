@@ -2,8 +2,6 @@
    50 · 我的：主页、收藏、历史、笔记、报告、设置、关于
    ============================================================ */
 
-let checkinPulledAt = 0;
-
 function meHeader(title) {
   return '<div class="detail-top">' +
     '<button class="icon-btn" data-nav="#/me" aria-label="返回">' + ico('back', 18) + '</button>' +
@@ -22,6 +20,7 @@ Pages.me = function (route) {
   if (sub === 'notes') return meNotes();
   if (sub === 'comments') return meComments();
   if (sub === 'submissions') return meSubmissions();
+  if (sub === 'contrib') return meContrib();
   if (sub === 'report') return meReport();
   if (sub === 'settings') return meSettings();
   if (sub === 'about') return meAbout();
@@ -32,10 +31,11 @@ function meHome() {
   const avatar = TB.avatar();
   const nick = TB.nick();
   const initials = (nick || '同').slice(0, 1).toUpperCase();
-  const signed = State.data.lastSign === todayKey();
   const today = readCountToday();
   const goal = Number(State.data.goal || 5);
   const pct = clamp(Math.round(today / Math.max(1, goal) * 100), 0, 100);
+  const score = contribScore();
+  const lv = contribLevel(score);
   const synced = State.data.cloudError
     ? '上次同步失败，稍后重试'
     : (State.data.cloudSynced ? timeAgo(State.data.cloudSynced) : '未同步');
@@ -48,37 +48,33 @@ function meHome() {
         '<div style="min-width:0;flex:1">' +
           '<div class="profile-name">' + esc(nick) + '</div>' +
           '<div class="profile-sub">' + (TB.isInApp ? '贴吧用户 · ' + (TB.userId() ? TB.userId().slice(0, 18) + '…' : '已登录') : '端外预览模式 · 数据存本机') + '</div>' +
-          '<div class="tiny" style="margin-top:5px;color:var(--ink-3)">云端同步：' + esc(synced) + '</div>' +
+          '<div class="row" style="gap:6px;margin-top:5px"><span class="tag tag-accent">' + lv.cur.icon + ' ' + lv.cur.name + '</span>' +
+            '<span class="tiny muted">云端同步：' + esc(synced) + '</span></div>' +
         '</div>' +
         '<div style="text-align:right"><div style="font-family:var(--serif);font-size:24px;font-weight:700;color:var(--brand)">' +
-          fmtNum(State.data.points) + '</div><div class="tiny muted">百科积分</div></div>' +
+          fmtNum(score) + '</div><div class="tiny muted">共建值</div></div>' +
       '</div>' +
 
       '<div class="points-card">' +
         '<div class="p"><b>' + fmtNum(State.data.points) + '</b><span>总积分</span></div>' +
-        '<div class="p"><b>' + (State.data.streak || 0) + '</b><span>连续签到</span></div>' +
+        '<div class="p"><b>' + (State.data.contribStreak || 0) + '</b><span>连续共建</span></div>' +
         '<div class="p"><b>' + fmtNum(State.data.readCount) + '</b><span>累计阅读</span></div>' +
       '</div>' +
 
-      '<div class="checkin">' +
-        '<div class="flame">' + (signed ? '✅' : '📅') + '</div>' +
-        '<div class="c-main"><div class="c-title">' + (signed ? '今日已签到' : '签到领积分') + '</div>' +
-        '<div class="c-sub">' + (signed ? '连续 ' + State.data.streak + ' 天，明天继续' : '每天 2 积分，连续 7 天有额外奖励') + '</div></div>' +
-        '<button class="btn btn-sm ' + (signed ? '' : 'btn-primary') + '" id="me-sign" ' + (signed ? 'disabled' : '') + '>' +
-        (signed ? '已签' : '签到') + '</button>' +
-      '</div>' +
+      contribCardHtml('zh', 'me-contrib') +
 
-      '<div class="card" style="margin-top:10px" id="me-checkin-card">' +
-        '<div class="row"><div style="font-size:13px;font-weight:700">本月签到</div>' +
-          '<span class="tiny muted" style="margin-left:auto"><span id="me-checkin-count">' + monthSignedCount() + '</span> 天</span></div>' +
-        '<div class="checkin-grid" id="me-checkin-grid" role="grid" aria-label="本月签到日历">' + checkinGridHtml() + '</div>' +
+      '<div class="card" style="margin-top:10px" id="me-contrib-card">' +
+        '<div class="row"><div style="font-size:13px;font-weight:700">本月共建</div>' +
+          '<span class="tiny muted" style="margin-left:auto"><span id="me-contrib-count">' + monthContribCount() + '</span> 次</span></div>' +
+        '<div class="checkin-grid" id="me-contrib-grid" role="grid" aria-label="本月共建日历">' + contribGridHtml() + '</div>' +
+        '<div class="tiny muted" style="margin-top:8px">颜色越深，当天共建越多 · 连续 ' + (State.data.contribStreak || 0) + ' 天</div>' +
       '</div>' +
 
       '<div class="card" style="margin-top:10px">' +
         '<div class="row"><div style="font-size:13px;font-weight:700">今日阅读目标</div>' +
           '<span class="tiny muted" style="margin-left:auto">' + today + ' / ' + goal + ' 篇</span></div>' +
         '<div class="goal-bar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="tiny muted" style="margin-top:6px">' + (pct >= 100 ? '今日目标已完成，去社区分享一条经验吧' : '再读 ' + (goal - today) + ' 篇就完成今日目标') + '</div>' +
+        '<div class="tiny muted" style="margin-top:6px">' + (pct >= 100 ? '今日目标已完成，去巡检一个词条吧' : '再读 ' + (goal - today) + ' 篇就完成今日目标') + '</div>' +
       '</div>' +
 
       '<div class="row" style="gap:8px;margin:12px 0">' +
@@ -87,6 +83,7 @@ function meHome() {
       '</div>' +
 
       '<div class="menu">' +
+        meMenuItem('🌱', '我的共建', lv.cur.name + ' · ' + score + ' 共建值', '#/me/contrib') +
         meMenuItem('⭐', '我的收藏', State.data.favs.length + ' 个页面', '#/me/favs') +
         meMenuItem('🕘', '浏览历史', State.data.history.length + ' 条记录', '#/me/history') +
         meMenuItem('📝', '我的笔记', Object.keys(State.data.notes || {}).length + ' 条', '#/me/notes') +
@@ -106,35 +103,100 @@ function meHome() {
         '<button class="btn btn-sm" id="me-copy">' + ico('link', 14) + ' 复制链接</button>' +
         (TB.has('closePage') ? '<button class="btn btn-sm" id="me-close">关闭页面</button>' : '') +
       '</div>' +
-      '<div class="tiny muted center" style="padding:22px 0 10px">青大百科贴吧小应用 · v1.3.0<br>内容来自 QDU-Wiki 开源社区</div>' +
+      '<div class="tiny muted center" style="padding:22px 0 10px">青大百科贴吧小应用 · v1.6.0<br>内容来自 QDU-Wiki 开源社区</div>' +
     '</div>'
   );
 }
 
-function monthSignedCount() {
+function monthContribCount() {
   const now = new Date();
   const ym = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
-  return Object.keys(State.data.checkinLog || {}).filter((d) => d.indexOf(ym) === 0).length;
+  return Object.keys(State.data.contribLog || {})
+    .filter((d) => d.indexOf(ym) === 0)
+    .reduce((n, k) => n + contribDayCount(k), 0);
 }
 
-function checkinGridHtml() {
+function contribGridHtml() {
   const now = new Date();
   const y = now.getFullYear();
   const m = now.getMonth();
   const lead = new Date(y, m, 1).getDay();
   const days = new Date(y, m + 1, 0).getDate();
-  const log = State.data.checkinLog || {};
+  const log = State.data.contribLog || {};
   const today = todayKey();
   const cells = [];
-  for (let i = 0; i < lead; i++) cells.push('<div class="checkin-cell empty" aria-hidden="true"></div>');
+  for (let i = 0; i < lead; i++) cells.push('<div class="checkin-cell blank" aria-hidden="true"></div>');
   for (let d = 1; d <= days; d++) {
     const key = y + '-' + pad2(m + 1) + '-' + pad2(d);
-    const on = !!log[key];
-    cells.push('<div class="checkin-cell' + (on ? ' on' : '') + (key === today ? ' today' : '') + '"' +
-      ' role="gridcell" aria-label="' + key + (on ? ' 已签到' : ' 未签到') + '"' +
+    const n = contribDayCount(key);
+    const lv = n === 0 ? 0 : n <= 1 ? 1 : n <= 3 ? 2 : n <= 5 ? 3 : 4;
+    cells.push('<div class="checkin-cell' + (n ? ' on' : '') + ' heat-l' + lv + (key === today ? ' today' : '') + '"' +
+      ' role="gridcell" aria-label="' + key + ' 共建 ' + n + ' 次"' +
       (key === today ? ' aria-current="date"' : '') + '>' + d + '</div>');
   }
   return cells.join('');
+}
+
+function meContrib() {
+  const score = contribScore();
+  const lv = contribLevel(score);
+  const need = lv.next ? Math.max(0, lv.next.min - score) : 0;
+  const counts = [
+    ['review', '巡检', '🔍'],
+    ['submit', '纠错 / 补充', '✍️'],
+    ['comment', '参与讨论', '💬'],
+    ['image', '拍照补充', '📷'],
+    ['like', '标记有用', '👍']
+  ];
+  const typeName = { review: '巡检', submit: '纠错', comment: '讨论', image: '拍照', like: '有用' };
+  const rows = Object.keys(State.data.contribLog || {}).sort().reverse().slice(0, 12);
+  const logHtml = rows.map((k) => {
+    const day = State.data.contribLog[k] || {};
+    const parts = CONTRIB_TYPES.filter((t) => day[t]).map((t) => typeName[t] + ' ' + day[t]);
+    return '<div class="contrib-log-row"><span class="cl-date">' + k.slice(5) + '</span>' +
+      '<span class="cl-main">' + parts.join(' · ') + '</span>' +
+      '<span class="cl-total">' + contribDayCount(k) + '</span></div>';
+  }).join('');
+  return meHeader('我的共建') +
+    '<div class="page">' +
+      '<div class="contrib-level-card">' +
+        '<div class="clc-icon">' + lv.cur.icon + '</div>' +
+        '<div class="clc-main"><div class="clc-name">' + lv.cur.name + '</div>' +
+          '<div class="clc-sub">共建值 ' + score + (lv.next ? ' · 再 ' + need + ' 升级为 ' + lv.next.name : ' · 已满级') + '</div></div>' +
+        '<div class="clc-score">' + score + '</div>' +
+      '</div>' +
+      '<div class="bar-track" style="margin:10px 0 2px"><i style="width:' + lv.pct + '%"></i></div>' +
+      '<div class="tiny muted" style="text-align:right">' + (lv.next ? lv.pct + '% → ' + lv.next.name : '最高等级') + '</div>' +
+
+      '<div class="contrib-stat-grid">' + counts.map(([id, name, icon]) =>
+        '<div class="contrib-stat"><b>' + contribTotal(id) + '</b><span>' + icon + ' ' + name + '</span></div>'
+      ).join('') + '</div>' +
+
+      '<div class="card" style="margin-top:10px">' +
+        '<div class="row"><div style="font-size:13px;font-weight:700">近 4 周</div>' +
+          '<span class="tiny muted" style="margin-left:auto">连续 ' + (State.data.contribStreak || 0) + ' 天</span></div>' +
+        '<div class="contrib-heat" style="margin-top:10px">' + contribHeatHtml() + '</div>' +
+      '</div>' +
+
+      '<div class="card" style="margin-top:10px">' +
+        '<div class="row"><div style="font-size:13px;font-weight:700">共建记录</div>' +
+          '<span class="tiny muted" style="margin-left:auto">最近 12 天</span></div>' +
+        (logHtml ? '<div class="contrib-log">' + logHtml + '</div>' : '<div class="tiny muted center" style="padding:14px 0">还没有共建记录，从巡检一个词条开始吧</div>') +
+      '</div>' +
+
+      '<div class="row" style="gap:8px;margin-top:12px">' +
+        '<button class="btn btn-primary btn-block" id="contrib-review">🔍 去巡检</button>' +
+        '<button class="btn btn-block" id="contrib-submit">✍️ 我要投稿</button>' +
+      '</div>' +
+      '<div class="tiny muted center" style="padding:16px 0">共建值 = 巡检×2 + 投稿×10 + 讨论×3 + 拍照×5 + 有用×2</div>' +
+    '</div>';
+}
+
+function bindContribPage() {
+  const review = $('#contrib-review');
+  if (review) review.onclick = () => wikiStartReview('review');
+  const submit = $('#contrib-submit');
+  if (submit) submit.onclick = () => openSubmitModal({ i: '', t: '未指定页面' }, { type: 'add', photo: true });
 }
 
 function meMenuItem(icon, title, meta, href) {  return '<button class="menu-item" style="width:100%;text-align:left" data-nav="' + href + '">' +
@@ -145,11 +207,9 @@ function meMenuItem(icon, title, meta, href) {  return '<button class="menu-item
 Pages.me.after = function (route) {
   const sub = route.args[0] || '';
   if (!sub) {
-    const sign = $('#me-sign');
-    if (sign && !sign.disabled) sign.onclick = () => {
-      const r = signInToday();
-      if (!r.already) { toast('签到成功 +' + r.gain + ' 积分'); render(); }
-    };
+    $$('[data-contrib]').forEach((btn) => {
+      btn.onclick = () => wikiStartReview(btn.getAttribute('data-contrib'));
+    });
     const share = $('#me-share');
     if (share) share.onclick = () => TB.share({
       title: '青大百科 · 青岛大学校园生活百科全书',
@@ -166,22 +226,12 @@ Pages.me.after = function (route) {
     if (copy) copy.onclick = () => copyText('https://iceoftea.github.io/QDU-Wiki/');
     const close = $('#me-close');
     if (close) close.onclick = () => TB.call('closePage');
-    const cal = $('#me-checkin-grid');
-    if (cal && TB.isInApp && Date.now() - checkinPulledAt > 60000) {
-      checkinPulledAt = Date.now();
-      pullCheckinLog().then((ok) => {
-        if (!ok) return;
-        const grid = $('#me-checkin-grid');
-        const count = $('#me-checkin-count');
-        if (grid) grid.innerHTML = checkinGridHtml();
-        if (count) count.textContent = String(monthSignedCount());
-      });
-    }
     return;
   }
   if (sub === 'settings') bindSettings();
   if (sub === 'favs' || sub === 'history') bindListActions();
   if (sub === 'notes') bindNoteActions();
+  if (sub === 'contrib') bindContribPage();
   if (sub === 'report') bindReport();
   if (sub === 'about') bindAbout();
 };
@@ -309,6 +359,7 @@ function meSubmissions() {
       }
       return '<div class="card" style="margin-bottom:9px">' +
         '<div class="row"><span class="tag tag-accent">' + esc(typeName[x.type] || '投稿') + '</span>' +
+        (x.hasImage ? '<span class="tag">📷 含照片</span>' : '') +
         (x.chunkTitle ? '<span class="rev-chunk">' + esc(x.chunkTitle) + '</span>' : '') +
         '<span class="tiny muted">' + esc(x.pageTitle || '') + '</span>' +
         '<span class="tiny muted" style="margin-left:auto">' + timeAgo(x.ts) + '</span></div>' +
@@ -346,7 +397,7 @@ function meReport() {
     '<div class="points-card">' +
       '<div class="p"><b>' + fmtNum(State.data.readCount) + '</b><span>累计阅读</span></div>' +
       '<div class="p"><b>' + fmtNum(reads.length) + '</b><span>独立页面</span></div>' +
-      '<div class="p"><b>' + (State.data.streak || 0) + '</b><span>连续签到</span></div>' +
+      '<div class="p"><b>' + (State.data.contribStreak || 0) + '</b><span>连续共建</span></div>' +
     '</div>' +
     '<div class="card" style="margin-top:12px">' +
       '<div style="font-size:13px;font-weight:700;margin-bottom:10px">近 7 天阅读</div>' +
@@ -460,7 +511,7 @@ function meAbout() {
       '<div class="brand-mark" style="width:56px;height:56px;font-size:28px;margin:0 auto 10px">百</div>' +
       '<div style="font-family:var(--serif);font-size:24px;font-weight:700">青大百科</div>' +
       '<div class="small muted" style="margin-top:3px">青岛大学校园生活百科全书 · 贴吧小应用</div>' +
-      '<div class="tag" style="margin-top:10px">v1.3.0</div>' +
+      '<div class="tag" style="margin-top:10px">v1.6.0</div>' +
     '</div>' +
     '<div class="card" style="margin-top:10px">' +
       '<div style="font-size:13px;font-weight:700;margin-bottom:6px">我们在做什么</div>' +
@@ -474,6 +525,7 @@ function meAbout() {
         '· 学校信息：青岛大学官网与教务处公开页面<br>' +
         '· 用户数据：贴吧云端存储，仅本人可读写<br>' +
         '· 评论与投稿：QDU 公共社区（Supabase）<br>' +
+        '· 投稿照片：压缩后随投稿存入公共社区，请勿上传证件、联系方式等敏感信息<br>' +
         '· 浏览与点赞：匿名计数服务，不含个人身份<br>' +
         '· 本应用非官方，内容仅供学习与生活参考' +
       '</div>' +

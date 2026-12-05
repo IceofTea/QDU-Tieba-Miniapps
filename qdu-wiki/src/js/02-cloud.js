@@ -183,6 +183,24 @@ async function sbFetch(path, opts) {
   }
 }
 
+/** 把 PostgREST 的 resource->>xxx 扁平字段还原成 resource 对象 */
+function normalizeSubmissionRows(rows) {
+  if (!Array.isArray(rows)) return [];
+  return rows.map((r) => ({
+    ...r,
+    resource: {
+      type: r.type,
+      page: r.page,
+      pageTitle: r.pageTitle,
+      chunkId: r.chunkId,
+      chunkTitle: r.chunkTitle,
+      ref: r.ref,
+      status: r.status,
+      hasImage: r.hasImage === true || r.hasImage === 'true'
+    }
+  }));
+}
+
 const WikiCloud = {
   threads: new Map(),
   stats: { ok: false, lastError: '' },
@@ -255,9 +273,18 @@ const WikiCloud = {
     return list.filter((x) => map.has(x.post_id)).map((x) => ({ comment: x, thread: map.get(x.post_id) }));
   },
   async submissions(limit, order) {
-    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&select=*&order=' +
-      (order || 'created_at.desc') + '&limit=' + (limit || 30));
-    return Array.isArray(rows) ? rows : [];
+    // 不拉取图片本体，避免列表下载过多 base64；只取 hasImage 标记
+    const fields = 'id,content,author,anonymous,likes,views,created_at,' +
+      'resource->>type,resource->>page,resource->>pageTitle,resource->>chunkId,' +
+      'resource->>chunkTitle,resource->>ref,resource->>status,resource->>hasImage';
+    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&select=' +
+      encodeURIComponent(fields) + '&order=' + (order || 'created_at.desc') + '&limit=' + (limit || 30));
+    return normalizeSubmissionRows(rows);
+  },
+  async submissionImage(id) {
+    const rows = await sbFetch('wall_posts?id=eq.' + Number(id) + '&select=resource->>image&limit=1');
+    const row = Array.isArray(rows) ? rows[0] : rows;
+    return (row && row.image) || '';
   },
   async pageSubmissions(pageId, limit) {
     const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&resource->>page=eq.' +
@@ -291,8 +318,11 @@ const WikiCloud = {
       .slice(0, limit || 8);
   },
   async recentSubmissions(limit) {
-    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&select=id,content,resource,likes,created_at&order=created_at.desc&limit=' + (limit || 20));
-    return Array.isArray(rows) ? rows : [];
+    const fields = 'id,content,likes,created_at,resource->>type,resource->>page,' +
+      'resource->>pageTitle,resource->>chunkTitle,resource->>status,resource->>hasImage';
+    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&select=' +
+      encodeURIComponent(fields) + '&order=created_at.desc&limit=' + (limit || 20));
+    return normalizeSubmissionRows(rows);
   },
   async submit(payload) {
     const body = {
@@ -311,6 +341,8 @@ const WikiCloud = {
         contact: payload.contact || '',
         ref: payload.ref || '',
         status: payload.status || 'pending',
+        hasImage: !!payload.image,
+        image: payload.image || '',
         source: 'qdu-wiki'
       }
     };
@@ -402,9 +434,9 @@ const DEFAULT_STATE = {
   notes: {},
   points: 0,
   pointLog: [],
-  streak: 0,
-  lastSign: '',
-  checkinLog: {},
+  contribLog: {},
+  lastContrib: '',
+  contribStreak: 0,
   daily: {},
   dailyDate: '',
   goal: 5,
@@ -449,11 +481,13 @@ function mergeState(a, b) {
   out.likes = Object.assign({}, b.likes || {}, a.likes || {});
   out.settings = Object.assign({}, DEFAULT_STATE.settings, b.settings || {}, a.settings || {});
   out.goal = Number(a.goal || b.goal || 5);
-  if (String(b.lastSign || '') > String(a.lastSign || '')) {
-    out.lastSign = b.lastSign; out.streak = Number(b.streak) || 0;
-  }
   out.myComments = mergeRecords(a.myComments, b.myComments);
   out.mySubmissions = mergeRecords(a.mySubmissions, b.mySubmissions);
+  out.contribLog = Object.assign({}, b.contribLog || {}, a.contribLog || {});
+  if (String(b.lastContrib || '') > String(a.lastContrib || '')) {
+    out.lastContrib = b.lastContrib;
+    out.contribStreak = Number(b.contribStreak) || 0;
+  }
   const plog = [].concat(a.pointLog || [], b.pointLog || []);
   const seenLog = new Set();
   out.pointLog = plog.filter((x) => {
@@ -521,8 +555,6 @@ const State = {
       const core = {
         v: 1,
         points: this.data.points,
-        streak: this.data.streak,
-        lastSign: this.data.lastSign,
         goal: this.data.goal,
         settings: this.data.settings,
         favs: this.data.favs.slice(0, 300),
@@ -530,6 +562,9 @@ const State = {
         readCount: this.data.readCount,
         commentCount: this.data.commentCount,
         submitCount: this.data.submitCount,
+        contribLog: this.data.contribLog,
+        lastContrib: this.data.lastContrib,
+        contribStreak: this.data.contribStreak,
         aiCount: this.data.aiCount,
         aiDate: this.data.aiDate
       };
@@ -591,7 +626,7 @@ const State = {
     const d = todayKey();
     if (this.data.dailyDate !== d) {
       this.data.dailyDate = d;
-      this.data.daily = { read: 0, sign: 0, comment: 0, share: 0, ai: 0 };
+      this.data.daily = { read: 0, sign: 0, comment: 0, share: 0, ai: 0, submit: 0, like: 0, image: 0 };
       this.data.aiDate = d;
       this.data.aiCount = 0;
     }
@@ -610,6 +645,7 @@ function earn(points, reason, type, cap) {
   }
   const n = Math.max(0, Math.round(points));
   if (!n) return 0;
+  if (type) markContrib(type);
   State.data.points = (State.data.points || 0) + n;
   State.data.pointLog = [{ n, reason, ts: Date.now() }].concat(State.data.pointLog || []).slice(0, 50);
   State.save();
@@ -617,79 +653,87 @@ function earn(points, reason, type, cap) {
   return n;
 }
 
+/* ---------- 共建值 / 等级 ---------- */
+const CONTRIB_TYPES = ['review', 'submit', 'comment', 'like', 'image'];
+const CONTRIB_LEVELS = [
+  { min: 0, name: '见习编辑', nameEn: 'Trainee Editor', icon: '🌱' },
+  { min: 10, name: '校园编辑', nameEn: 'Campus Editor', icon: '✏️' },
+  { min: 30, name: '资深编辑', nameEn: 'Senior Editor', icon: '📚' },
+  { min: 70, name: '百科主理人', nameEn: 'Wiki Curator', icon: '🏅' },
+  { min: 150, name: '荣誉馆员', nameEn: 'Honorary Librarian', icon: '🏛️' }
+];
+
+function markContrib(type, n) {
+  if (CONTRIB_TYPES.indexOf(type) < 0) return;
+  const today = todayKey();
+  const log = State.data.contribLog || {};
+  const day = log[today] || {};
+  day[type] = (day[type] || 0) + (n || 1);
+  log[today] = day;
+  const keys = Object.keys(log).sort();
+  if (keys.length > 180) {
+    const next = {};
+    keys.slice(-180).forEach((k) => { next[k] = log[k]; });
+    State.data.contribLog = next;
+  } else {
+    State.data.contribLog = log;
+  }
+  if (State.data.lastContrib !== today) {
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    State.data.contribStreak = (State.data.lastContrib === todayKey(y))
+      ? (Number(State.data.contribStreak) || 0) + 1 : 1;
+    State.data.lastContrib = today;
+  }
+}
+
+function contribTotal(type) {
+  const log = State.data.contribLog || {};
+  return Object.keys(log).reduce((n, k) => n + Number((log[k] || {})[type] || 0), 0);
+}
+
+function contribDayCount(key) {
+  const day = (State.data.contribLog || {})[key] || {};
+  return CONTRIB_TYPES.reduce((n, t) => n + Number(day[t] || 0), 0);
+}
+
+function contribMonthCount() {
+  const ym = todayKey().slice(0, 7);
+  return Object.keys(State.data.contribLog || {})
+    .filter((k) => k.indexOf(ym) === 0)
+    .reduce((n, k) => n + contribDayCount(k), 0);
+}
+
+function contribScore() {
+  const liked = Object.keys(State.data.likes || {}).filter((k) => State.data.likes[k]).length;
+  const submit = Math.max(Number(State.data.submitCount) || 0, contribTotal('submit'));
+  const comment = Math.max(Number(State.data.commentCount) || 0, contribTotal('comment'));
+  const like = Math.max(liked, contribTotal('like'));
+  return submit * 10 + comment * 3 + like * 2 +
+    contribTotal('image') * 5 + contribTotal('review') * 2;
+}
+
+function contribToday(type) {
+  const day = (State.data.contribLog || {})[todayKey()] || {};
+  return Number(day[type] || 0);
+}
+
+function contribLevel(score) {
+  score = Number(score) || 0;
+  let idx = 0;
+  for (let i = 0; i < CONTRIB_LEVELS.length; i++) {
+    if (score >= CONTRIB_LEVELS[i].min) idx = i;
+  }
+  const cur = CONTRIB_LEVELS[idx];
+  const next = CONTRIB_LEVELS[idx + 1] || null;
+  const pct = next ? Math.round((score - cur.min) / Math.max(1, next.min - cur.min) * 100) : 100;
+  return { cur, next, pct: clamp(pct, 0, 100), idx };
+}
+
 function addPointsToast(n, reason) {
   if (!n) return;
   toast('+' + n + ' 百科积分 · ' + reason);
   TB.haptic();
-}
-
-/* ---------- 签到 ---------- */
-function signInToday() {
-  const today = todayKey();
-  if (State.data.lastSign === today) {
-    return { already: true, streak: State.data.streak, gain: 0 };
-  }
-  const y = new Date();
-  y.setDate(y.getDate() - 1);
-  const yesterday = todayKey(y);
-  State.data.streak = (State.data.lastSign === yesterday) ? (Number(State.data.streak) || 0) + 1 : 1;
-  State.data.lastSign = today;
-  let gain = 2;
-  if (State.data.streak === 3) gain += 1;
-  if (State.data.streak === 7) gain += 3;
-  if (State.data.streak === 30) gain += 10;
-  earn(gain, '每日签到', 'sign', 1);
-  State.data.checkinLog = State.data.checkinLog || {};
-  State.data.checkinLog[today] = { gain: gain, streak: State.data.streak };
-  const keep = Object.keys(State.data.checkinLog).sort().slice(-120);
-  const nextLog = {};
-  keep.forEach((k) => { nextLog[k] = State.data.checkinLog[k]; });
-  State.data.checkinLog = nextLog;
-  State.save();
-  syncCheckinLog(today, gain);
-  return { already: false, streak: State.data.streak, gain };
-}
-
-/* 按天写入贴吧云存储（commonStorage 推荐用法），失败不影响签到 */
-async function syncCheckinLog(date, gain) {
-  if (!TB.has('saveUserData') || !TB.userId()) return;
-  try {
-    await TB.callAsync('saveUserData', {
-      user_id: TB.userId(),
-      keyword: 'checkin_log',
-      content: JSON.stringify({ gain: gain, streak: State.data.streak }),
-      record_date: date
-    });
-  } catch { /* noop */ }
-}
-
-/* 拉取本月云端签到记录，补全换机后的签到日历 */
-async function pullCheckinLog() {
-  if (!TB.has('queryUserData') || !TB.userId()) return false;
-  try {
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), 1);
-    const res = await TB.callAsync('queryUserData', {
-      user_id: TB.userId(),
-      keyword: 'checkin_log',
-      record_date_start: todayKey(start),
-      record_date_end: todayKey(now),
-      rn: 100
-    });
-    const list = (res && res.list) || [];
-    if (!list.length) return false;
-    State.data.checkinLog = State.data.checkinLog || {};
-    let changed = false;
-    for (const item of list) {
-      if (!item || !item.record_date) continue;
-      try {
-        State.data.checkinLog[item.record_date] = JSON.parse(item.content || '{}');
-        changed = true;
-      } catch { /* 单条损坏跳过 */ }
-    }
-    if (changed) { Store.set(STATE_KEY, State.data); }
-    return changed;
-  } catch { return false; }
 }
 
 /* ---------- 阅读 ---------- */
@@ -727,6 +771,7 @@ async function togglePageLike(page) {
   State.data.likes[key] = liked;
   State.save();
   TB.haptic();
+  const n = liked ? earn(1, '标记有用', 'like', 5) : 0;
   const res = await Counter.toggleLike(key, liked);
   if (!res) {
     // 降级本地计数
@@ -734,9 +779,9 @@ async function togglePageLike(page) {
     const cur = Number(Store.str(localKey, '0')) || 0;
     const next = Math.max(0, cur + (liked ? 1 : -1));
     Store.setStr(localKey, String(next));
-    return { liked, likes: next, local: true };
+    return { liked, likes: next, local: true, points: n };
   }
-  return { liked, likes: res.likes, local: false };
+  return { liked, likes: res.likes, local: false, points: n };
 }
 
 /* ---------- 分享积分 ---------- */

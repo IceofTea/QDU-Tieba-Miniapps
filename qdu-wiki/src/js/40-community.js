@@ -107,6 +107,7 @@ function subCardHtml(x) {
     '<div class="s-meta">' + esc(x.author || '匿名同学') + ' · ' + status +
       (r.ref ? ' · 附来源' : '') + '</div>' +
     '<div class="sub-foot">' +
+      (r.hasImage ? '<button class="sub-photo-chip" data-sub-photo="' + x.id + '">📷 含现场照片</button>' : '') +
       '<button class="sub-like ' + (liked ? 'on' : '') + '" data-sub-like="' + x.id + '" data-likes="' + (x.likes || 0) + '">' +
         '👍 有用 ' + (x.likes || 0) + '</button>' +
     '</div>' +
@@ -130,6 +131,18 @@ function renderSubList() {
 }
 
 function bindSubLikes(root) {
+  $$('[data-sub-photo]', root).forEach((btn) => {
+    btn.onclick = async () => {
+      const id = btn.getAttribute('data-sub-photo');
+      btn.disabled = true;
+      try {
+        const src = await WikiCloud.submissionImage(id);
+        if (src) openPhotoViewer(src);
+        else toast('照片加载失败');
+      } catch { toast('照片加载失败'); }
+      finally { btn.disabled = false; }
+    };
+  });
   $$('[data-sub-like]', root).forEach((btn) => {
     btn.onclick = async () => {
       const id = btn.getAttribute('data-sub-like');
@@ -358,7 +371,7 @@ function openTiebaComments(post) {
 
 async function loadCommunityRank(body) {
   body.innerHTML = '<div id="rank-self"></div><div id="rank-list"><div class="sk" style="height:200px"></div></div>' +
-    '<div class="tiny muted center" style="padding:14px 0">排行榜需在应用设置中开启；积分来自阅读、签到、评论与投稿</div>';
+    '<div class="tiny muted center" style="padding:14px 0">排行榜需在应用设置中开启；积分来自阅读、巡检、讨论与投稿</div>';
   if (!TB.has('getRankList')) {
     body.innerHTML = '<div class="card" style="text-align:center;padding:26px 18px">' +
       '<div style="font-size:30px">🏆</div>' +
