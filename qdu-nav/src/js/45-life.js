@@ -733,6 +733,31 @@ function lifePage() {
 function lifeAfter() {}
 
 /* ---------- 青大知多少 · 60 秒限时闯关 ---------- */
+
+/* 校园梗题库：生活化、贴吧语境，与校史官方题库互补 */
+const QUIZ_MEME = [
+  { q: '浮山校区被同学戏称为「爬山大学」，主要是因为？', o: ['建在浮山脚下，宿舍到教学楼坡多', '校内有一座人工山', '体育课要爬浮山', '校名里带「山」字'], a: 0, e: '浮山校区背依浮山，宿舍到教学楼常要爬坡，被同学们戏称「爬山大学」。' },
+  { q: '青大「百团大战」指的是什么？', o: ['开学季社团招新', '校运动会', '期末复习周', '食堂档口促销'], a: 0, e: '每年开学季操场边摆满社团摊位，学长学姐疯狂塞传单，俗称「百团大战」。' },
+  { q: '青大同学说的「早八」通常指？', o: ['早上八点的第一节课', '早上八点起床', '八食堂的早餐', '八点查寝'], a: 0, e: '早八是大学黑话，指早上八点开始的第一节课，冬天从被窝爬起来需要很大勇气。' },
+  { q: '计算机学院大二会从哪个校区搬到浮山？', o: ['金家岭校区', '松山校区', '北院', '不用搬'], a: 0, e: '计科院大一在金家岭校区，大二统一搬至浮山校区，行李和回忆一起打包。' },
+  { q: '金家岭校区的「水上餐厅」是哪座食堂？', o: ['第一餐厅', '第二餐厅', '第三餐厅', '第四餐厅'], a: 0, e: '金家岭第一餐厅位于东院，被同学们称为「水上餐厅」，饭点排队战斗力惊人。' },
+  { q: '青大哪个校区背依浮山、面朝大海？', o: ['浮山校区', '金家岭校区', '松山校区', '北院'], a: 0, e: '浮山校区背依浮山、面朝大海，素有「青岛东部花园」美誉。' },
+  { q: '青大「仁园餐厅」的招牌档口之一是？', o: ['烤鸭饭', '新疆烤馕', '石锅拌饭', '三食堂大姨馄饨'], a: 0, e: '仁园餐厅始建于 1986 年，烤鸭饭、麻辣香锅、牛肉汤都是同学们常点的档口。' },
+  { q: '「三食堂大姨馄饨」在哪个食堂？', o: ['莘园餐厅', '仁园餐厅', '滢园餐厅', '浩园餐厅'], a: 0, e: '莘园餐厅二食堂有烤鸭饭、牛肉饭，三食堂的大姨馄饨是不少人的深夜回忆。' },
+  { q: '浩园餐厅的招牌小吃是？', o: ['掉渣饼', '烤鸭饭', '螺蛳粉', '石锅拌饭'], a: 0, e: '浩园餐厅的掉渣饼、牛肉面、水饺都很受欢迎，浩园本身原为经贸部疗养院。' },
+  { q: '青大哪个食堂有「一食堂螺蛳粉」档口？', o: ['滢园餐厅', '仁园餐厅', '莘园餐厅', '松山餐厅'], a: 0, e: '滢园餐厅一食堂有螺蛳粉、重庆小面、辣椒炒肉等档口，爱的人很爱。' },
+  { q: '青大同学说的「二课分」指的是？', o: ['第二课堂学分', '第二食堂饭卡', '第二次选课', '体育课分数'], a: 0, e: '社团、志愿、竞赛等活动可以拿第二课堂学分，毕业前要修够。' },
+  { q: '青大校车主要往返哪两个校区？', o: ['浮山校区—金家岭校区', '浮山校区—松山校区', '金家岭校区—松山校区', '浮山校区—北院'], a: 0, e: '校车主要跑浮山与金家岭之间，沿着香港东路，是跨校区上课的通勤主力。' },
+  { q: '青大浮山校区附近常被提起的「麦岛」是？', o: ['靠近学校的地名和地铁站', '金家岭的人工湖', '松山的食堂', '北院的教学楼'], a: 0, e: '麦岛靠近浮山校区，地铁、海边和好吃的都不远，是青大人的日常活动范围。' },
+  { q: '青大同学常去看日出的海边是？', o: ['石老人', '栈桥', '金沙滩', '第一海水浴场'], a: 0, e: '石老人海水浴场离学校不算远，凌晨去看日出是很多宿舍的毕业打卡项目。' },
+  { q: '青大同学说的「台东」通常指？', o: ['台东步行街和夜市商圈', '东院教学楼', '台东食堂', '东校区'], a: 0, e: '台东步行街是青岛老牌夜市商圈，青大同学周末常坐公交去逛吃。' },
+  { q: '青大「爬坡」主要发生在哪个校区？', o: ['浮山校区', '金家岭校区', '松山校区', '北院'], a: 0, e: '浮山校区依山而建，宿舍、教学楼、食堂之间高差明显，上课经常要爬坡。' },
+  { q: '青大「剑湖」在哪个校区？', o: ['金家岭校区', '浮山校区', '松山校区', '北院'], a: 0, e: '剑湖在金家岭校区西院，大一新生的校园记忆里几乎都有一张剑湖照片。' },
+  { q: '青大「慧湖」在哪个校区？', o: ['浮山校区', '金家岭校区', '松山校区', '北院'], a: 0, e: '慧湖在浮山西院百卉路西侧，傍晚绕湖散步的人不少。' },
+  { q: '青大「水上餐厅」这个别称属于哪个校区？', o: ['金家岭校区', '浮山校区', '松山校区', '北院'], a: 0, e: '水上餐厅指金家岭校区东院的第一餐厅，是大一新生最常去的食堂之一。' },
+  { q: '青大「军训」一般在什么时候？', o: ['大一开学前后', '大二暑假', '大三寒假', '毕业前一个月'], a: 0, e: '军训通常安排在大一开学前后，是新生们的第一堂集体课，也是晒黑和熟络的开始。' }
+];
+
 const QUIZ_STATE = {
   list: [], idx: 0, score: 0, picked: -1, wrong: [], done: false, best: 0,
   combo: 0, maxCombo: 0, endAt: 0, timer: null, correct: 0
@@ -761,7 +786,7 @@ function quizScoreOf() {
 
 function quizStart() {
   quizStopTimer();
-  QUIZ_STATE.list = quizShuffle(DATA.quiz || []);
+  QUIZ_STATE.list = quizShuffle((DATA.quiz || []).concat(QUIZ_MEME));
   QUIZ_STATE.idx = 0;
   QUIZ_STATE.score = 0;
   QUIZ_STATE.picked = -1;
@@ -801,7 +826,7 @@ function quizFinish() {
 }
 
 function quizPage() {
-  const total = DATA.quiz ? DATA.quiz.length : 0;
+  const baseTotal = DATA.quiz ? DATA.quiz.length : 0;
   if (!QUIZ_STATE.list.length && !QUIZ_STATE.done) {
     return toolTop('青大知多少', '60 秒限时 · 连击加分') +
       '<div class="page" style="padding-top:4px">' +
@@ -809,9 +834,10 @@ function quizPage() {
           '<div style="font-size:52px">🎯</div>' +
           '<div style="font-family:var(--serif);font-size:24px;font-weight:800;margin-top:8px">青大知多少</div>' +
           '<div class="small muted" style="margin-top:6px;line-height:1.7">60 秒内尽可能多答对<br>连击越高，结算分数越高</div>' +
-          '<div class="row" style="gap:8px;justify-content:center;margin-top:14px">' +
+          '<div class="row wrap" style="gap:8px;justify-content:center;margin-top:14px">' +
             '<span class="tag">最高 ' + fmtNum(Number(State.data.quizBest) || 0) + ' 分</span>' +
-            '<span class="tag tag-gold">' + total + ' 道题库</span>' +
+            '<span class="tag tag-gold">' + baseTotal + ' 道校史</span>' +
+            '<span class="tag tag-gold">' + QUIZ_MEME.length + ' 道校园梗</span>' +
           '</div>' +
           '<button class="btn btn-primary btn-block" style="margin-top:18px" id="quiz-start">开始闯关</button>' +
         '</div>' +
@@ -836,7 +862,7 @@ function quizPage() {
       '</div>' +
       '<div class="bar-track quiz-time-bar" style="margin:6px 0 14px"><i id="quiz-time-bar" style="width:' + (left / 60 * 100) + '%"></i></div>' +
       '<div class="card" style="padding:16px">' +
-        '<div class="tiny muted">第 ' + (QUIZ_STATE.correct + QUIZ_STATE.wrong.length + (answered ? 1 : 0)) + ' 题 · 已答对 ' + QUIZ_STATE.correct + '</div>' +
+        '<div class="tiny muted">第 ' + (QUIZ_STATE.correct + QUIZ_STATE.wrong.length + (answered ? 0 : 1)) + ' 题 · 已答对 ' + QUIZ_STATE.correct + '</div>' +
         '<div style="font-size:16px;font-weight:800;line-height:1.6;margin-top:6px">' + esc(q.q) + '</div>' +
         '<div style="margin-top:12px">' + (q.o || []).map((o, i) => {
           let cls = '';
@@ -853,7 +879,7 @@ function quizPage() {
           '<div class="small muted" style="margin-top:5px;line-height:1.7">' + esc(q.e || '') + '</div></div>' : '') +
       '</div>' +
       (answered ? '<button class="btn btn-primary btn-block" style="margin-top:12px" id="quiz-next">下一题 ›</button>' : '') +
-      '<div class="tiny muted center" style="padding:16px 0">题目来自青大校史与校园常识</div>' +
+      '<div class="tiny muted center" style="padding:16px 0">题目来自青大校史、校园常识与贴吧梗</div>' +
     '</div>';
 }
 

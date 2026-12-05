@@ -766,6 +766,12 @@ body.dark .now-item { background: rgba(255,255,255,.05); }
 .notice-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--danger); margin-right: 5px; vertical-align: 2px; }
 .notice-src { display: block; font-size: 9px; color: var(--ink-3); margin-top: 3px; }
 
+.quiz-hud { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 2px; }
+.quiz-hud > div { padding: 10px 6px; border-radius: 12px; background: var(--paper-2); border: 1px solid var(--line); text-align: center; }
+.quiz-hud b { display: block; font-size: 20px; font-weight: 800; color: var(--brand); line-height: 1.2; }
+.quiz-hud span { font-size: 9px; color: var(--ink-3); }
+.qh-combo b { color: var(--accent); }
+.quiz-time-bar { height: 5px; }
 .quiz-option { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 13px; border: 1px solid var(--line); background: var(--paper-2); margin-bottom: 8px; font-size: 13px; line-height: 1.55; }
 .quiz-option.correct { border-color: var(--accent); background: var(--accent-soft); }
 .quiz-option.wrong { border-color: var(--danger); background: rgba(179, 58, 58, .08); }

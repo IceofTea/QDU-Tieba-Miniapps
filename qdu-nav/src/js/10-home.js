@@ -241,7 +241,7 @@ function homeGamesHtml() {
   const best2048 = Number((State.data.gameBest || {}).campus2048) || 0;
   return '<section class="home-sec">' +
     '<div class="home-sec-head"><h3 class="home-sec-title">🎮 游戏角</h3>' +
-      '<div class="home-sec-right"><span class="home-sec-sub">课间五分钟，玩点青大的</span>' +
+      '<div class="home-sec-right"><span class="home-sec-sub">课间五分钟，玩点青大梗</span>' +
       '<button class="home-sec-link" data-nav="#/games">全部游戏 ›</button></div></div>' +
     '<div class="game-strip">' +
       '<button class="game-feature" data-nav="#/games/adventure">' +

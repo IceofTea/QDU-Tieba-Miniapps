@@ -777,6 +777,12 @@ body.dark .now-item { background: rgba(255,255,255,.05); }
 .notice-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--danger); margin-right: 5px; vertical-align: 2px; }
 .notice-src { display: block; font-size: 9px; color: var(--ink-3); margin-top: 3px; }
 
+.quiz-hud { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 2px; }
+.quiz-hud > div { padding: 10px 6px; border-radius: 12px; background: var(--paper-2); border: 1px solid var(--line); text-align: center; }
+.quiz-hud b { display: block; font-size: 20px; font-weight: 800; color: var(--brand); line-height: 1.2; }
+.quiz-hud span { font-size: 9px; color: var(--ink-3); }
+.qh-combo b { color: var(--accent); }
+.quiz-time-bar { height: 5px; }
 .quiz-option { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 13px; border: 1px solid var(--line); background: var(--paper-2); margin-bottom: 8px; font-size: 13px; line-height: 1.55; }
 .quiz-option.correct { border-color: var(--accent); background: var(--accent-soft); }
 .quiz-option.wrong { border-color: var(--danger); background: rgba(179, 58, 58, .08); }
@@ -1703,11 +1709,11 @@ const ROWS = (DATA.rows || []).map((r, i) => ({
 
 const APPS = DATA.apps || [];
 const GAMES = [
-  { id: 'gameCenter', title: '游戏角', desc: '课间五分钟，玩点青大的', icon: '🎮', color: '#7c3aed', group: '游戏' },
-  { id: 'adventure', title: '青大奇遇记', desc: '文字冒险 · 四年大学生活', icon: '🧭', color: '#0f766e', group: '游戏' },
+  { id: 'gameCenter', title: '游戏角', desc: '课间五分钟，玩点青大梗', icon: '🎮', color: '#7c3aed', group: '游戏' },
+  { id: 'adventure', title: '青大奇遇记', desc: '文字冒险 · 金家岭到浮山', icon: '🧭', color: '#0f766e', group: '游戏' },
   { id: 'leaderTest', title: '校领导测试', desc: '测你像哪位校领导', icon: '🎓', color: '#7c3aed', group: '游戏' },
   { id: 'guessBuilding', title: '猜楼挑战', desc: '每天一个青大地标', icon: '🏛️', color: '#b45309', group: '游戏' },
-  { id: 'campus2048', title: '青大 2048', desc: '合成校园地标', icon: '🔢', color: '#1b66c9', group: '游戏' }
+  { id: 'campus2048', title: '青大 2048', desc: '剑湖慧湖合成校徽', icon: '🔢', color: '#1b66c9', group: '游戏' }
 ];
 const LEADER_TEST = DATA.leaderTest || { dims: [], list: [], qs: [], bias: [] };
 const NOTICES = DATA.notices || [];
@@ -3238,7 +3244,9 @@ function render() {
   if (typeof stopEatGyro === 'function' && !(route.name === 'tool' && route.args[0] === 'eat')) {
     try { stopEatGyro(); } catch { /* noop */ }
   }
-  if (typeof quizStopTimer === 'function' && !(route.name === 'tool' && route.args[0] === 'quiz')) {
+  if (typeof quizStopTimer === 'function' &&
+      !(route.name === 'tool' && route.args[0] === 'quiz') &&
+      !(route.name === 'games' && route.args[0] === 'quiz')) {
     try { quizStopTimer(); } catch { /* noop */ }
   }
   if (Router.current && Router.current !== route.name) {
@@ -3527,7 +3535,7 @@ function homeGamesHtml() {
   const best2048 = Number((State.data.gameBest || {}).campus2048) || 0;
   return '<section class="home-sec">' +
     '<div class="home-sec-head"><h3 class="home-sec-title">🎮 游戏角</h3>' +
-      '<div class="home-sec-right"><span class="home-sec-sub">课间五分钟，玩点青大的</span>' +
+      '<div class="home-sec-right"><span class="home-sec-sub">课间五分钟，玩点青大梗</span>' +
       '<button class="home-sec-link" data-nav="#/games">全部游戏 ›</button></div></div>' +
     '<div class="game-strip">' +
       '<button class="game-feature" data-nav="#/games/adventure">' +
@@ -7461,6 +7469,31 @@ function lifePage() {
 function lifeAfter() {}
 
 /* ---------- 青大知多少 · 60 秒限时闯关 ---------- */
+
+/* 校园梗题库：生活化、贴吧语境，与校史官方题库互补 */
+const QUIZ_MEME = [
+  { q: '浮山校区被同学戏称为「爬山大学」，主要是因为？', o: ['建在浮山脚下，宿舍到教学楼坡多', '校内有一座人工山', '体育课要爬浮山', '校名里带「山」字'], a: 0, e: '浮山校区背依浮山，宿舍到教学楼常要爬坡，被同学们戏称「爬山大学」。' },
+  { q: '青大「百团大战」指的是什么？', o: ['开学季社团招新', '校运动会', '期末复习周', '食堂档口促销'], a: 0, e: '每年开学季操场边摆满社团摊位，学长学姐疯狂塞传单，俗称「百团大战」。' },
+  { q: '青大同学说的「早八」通常指？', o: ['早上八点的第一节课', '早上八点起床', '八食堂的早餐', '八点查寝'], a: 0, e: '早八是大学黑话，指早上八点开始的第一节课，冬天从被窝爬起来需要很大勇气。' },
+  { q: '计算机学院大二会从哪个校区搬到浮山？', o: ['金家岭校区', '松山校区', '北院', '不用搬'], a: 0, e: '计科院大一在金家岭校区，大二统一搬至浮山校区，行李和回忆一起打包。' },
+  { q: '金家岭校区的「水上餐厅」是哪座食堂？', o: ['第一餐厅', '第二餐厅', '第三餐厅', '第四餐厅'], a: 0, e: '金家岭第一餐厅位于东院，被同学们称为「水上餐厅」，饭点排队战斗力惊人。' },
+  { q: '青大哪个校区背依浮山、面朝大海？', o: ['浮山校区', '金家岭校区', '松山校区', '北院'], a: 0, e: '浮山校区背依浮山、面朝大海，素有「青岛东部花园」美誉。' },
+  { q: '青大「仁园餐厅」的招牌档口之一是？', o: ['烤鸭饭', '新疆烤馕', '石锅拌饭', '三食堂大姨馄饨'], a: 0, e: '仁园餐厅始建于 1986 年，烤鸭饭、麻辣香锅、牛肉汤都是同学们常点的档口。' },
+  { q: '「三食堂大姨馄饨」在哪个食堂？', o: ['莘园餐厅', '仁园餐厅', '滢园餐厅', '浩园餐厅'], a: 0, e: '莘园餐厅二食堂有烤鸭饭、牛肉饭，三食堂的大姨馄饨是不少人的深夜回忆。' },
+  { q: '浩园餐厅的招牌小吃是？', o: ['掉渣饼', '烤鸭饭', '螺蛳粉', '石锅拌饭'], a: 0, e: '浩园餐厅的掉渣饼、牛肉面、水饺都很受欢迎，浩园本身原为经贸部疗养院。' },
+  { q: '青大哪个食堂有「一食堂螺蛳粉」档口？', o: ['滢园餐厅', '仁园餐厅', '莘园餐厅', '松山餐厅'], a: 0, e: '滢园餐厅一食堂有螺蛳粉、重庆小面、辣椒炒肉等档口，爱的人很爱。' },
+  { q: '青大同学说的「二课分」指的是？', o: ['第二课堂学分', '第二食堂饭卡', '第二次选课', '体育课分数'], a: 0, e: '社团、志愿、竞赛等活动可以拿第二课堂学分，毕业前要修够。' },
+  { q: '青大校车主要往返哪两个校区？', o: ['浮山校区—金家岭校区', '浮山校区—松山校区', '金家岭校区—松山校区', '浮山校区—北院'], a: 0, e: '校车主要跑浮山与金家岭之间，沿着香港东路，是跨校区上课的通勤主力。' },
+  { q: '青大浮山校区附近常被提起的「麦岛」是？', o: ['靠近学校的地名和地铁站', '金家岭的人工湖', '松山的食堂', '北院的教学楼'], a: 0, e: '麦岛靠近浮山校区，地铁、海边和好吃的都不远，是青大人的日常活动范围。' },
+  { q: '青大同学常去看日出的海边是？', o: ['石老人', '栈桥', '金沙滩', '第一海水浴场'], a: 0, e: '石老人海水浴场离学校不算远，凌晨去看日出是很多宿舍的毕业打卡项目。' },
+  { q: '青大同学说的「台东」通常指？', o: ['台东步行街和夜市商圈', '东院教学楼', '台东食堂', '东校区'], a: 0, e: '台东步行街是青岛老牌夜市商圈，青大同学周末常坐公交去逛吃。' },
+  { q: '青大「爬坡」主要发生在哪个校区？', o: ['浮山校区', '金家岭校区', '松山校区', '北院'], a: 0, e: '浮山校区依山而建，宿舍、教学楼、食堂之间高差明显，上课经常要爬坡。' },
+  { q: '青大「剑湖」在哪个校区？', o: ['金家岭校区', '浮山校区', '松山校区', '北院'], a: 0, e: '剑湖在金家岭校区西院，大一新生的校园记忆里几乎都有一张剑湖照片。' },
+  { q: '青大「慧湖」在哪个校区？', o: ['浮山校区', '金家岭校区', '松山校区', '北院'], a: 0, e: '慧湖在浮山西院百卉路西侧，傍晚绕湖散步的人不少。' },
+  { q: '青大「水上餐厅」这个别称属于哪个校区？', o: ['金家岭校区', '浮山校区', '松山校区', '北院'], a: 0, e: '水上餐厅指金家岭校区东院的第一餐厅，是大一新生最常去的食堂之一。' },
+  { q: '青大「军训」一般在什么时候？', o: ['大一开学前后', '大二暑假', '大三寒假', '毕业前一个月'], a: 0, e: '军训通常安排在大一开学前后，是新生们的第一堂集体课，也是晒黑和熟络的开始。' }
+];
+
 const QUIZ_STATE = {
   list: [], idx: 0, score: 0, picked: -1, wrong: [], done: false, best: 0,
   combo: 0, maxCombo: 0, endAt: 0, timer: null, correct: 0
@@ -7489,7 +7522,7 @@ function quizScoreOf() {
 
 function quizStart() {
   quizStopTimer();
-  QUIZ_STATE.list = quizShuffle(DATA.quiz || []);
+  QUIZ_STATE.list = quizShuffle((DATA.quiz || []).concat(QUIZ_MEME));
   QUIZ_STATE.idx = 0;
   QUIZ_STATE.score = 0;
   QUIZ_STATE.picked = -1;
@@ -7529,7 +7562,7 @@ function quizFinish() {
 }
 
 function quizPage() {
-  const total = DATA.quiz ? DATA.quiz.length : 0;
+  const baseTotal = DATA.quiz ? DATA.quiz.length : 0;
   if (!QUIZ_STATE.list.length && !QUIZ_STATE.done) {
     return toolTop('青大知多少', '60 秒限时 · 连击加分') +
       '<div class="page" style="padding-top:4px">' +
@@ -7537,9 +7570,10 @@ function quizPage() {
           '<div style="font-size:52px">🎯</div>' +
           '<div style="font-family:var(--serif);font-size:24px;font-weight:800;margin-top:8px">青大知多少</div>' +
           '<div class="small muted" style="margin-top:6px;line-height:1.7">60 秒内尽可能多答对<br>连击越高，结算分数越高</div>' +
-          '<div class="row" style="gap:8px;justify-content:center;margin-top:14px">' +
+          '<div class="row wrap" style="gap:8px;justify-content:center;margin-top:14px">' +
             '<span class="tag">最高 ' + fmtNum(Number(State.data.quizBest) || 0) + ' 分</span>' +
-            '<span class="tag tag-gold">' + total + ' 道题库</span>' +
+            '<span class="tag tag-gold">' + baseTotal + ' 道校史</span>' +
+            '<span class="tag tag-gold">' + QUIZ_MEME.length + ' 道校园梗</span>' +
           '</div>' +
           '<button class="btn btn-primary btn-block" style="margin-top:18px" id="quiz-start">开始闯关</button>' +
         '</div>' +
@@ -7564,7 +7598,7 @@ function quizPage() {
       '</div>' +
       '<div class="bar-track quiz-time-bar" style="margin:6px 0 14px"><i id="quiz-time-bar" style="width:' + (left / 60 * 100) + '%"></i></div>' +
       '<div class="card" style="padding:16px">' +
-        '<div class="tiny muted">第 ' + (QUIZ_STATE.correct + QUIZ_STATE.wrong.length + (answered ? 1 : 0)) + ' 题 · 已答对 ' + QUIZ_STATE.correct + '</div>' +
+        '<div class="tiny muted">第 ' + (QUIZ_STATE.correct + QUIZ_STATE.wrong.length + (answered ? 0 : 1)) + ' 题 · 已答对 ' + QUIZ_STATE.correct + '</div>' +
         '<div style="font-size:16px;font-weight:800;line-height:1.6;margin-top:6px">' + esc(q.q) + '</div>' +
         '<div style="margin-top:12px">' + (q.o || []).map((o, i) => {
           let cls = '';
@@ -7581,7 +7615,7 @@ function quizPage() {
           '<div class="small muted" style="margin-top:5px;line-height:1.7">' + esc(q.e || '') + '</div></div>' : '') +
       '</div>' +
       (answered ? '<button class="btn btn-primary btn-block" style="margin-top:12px" id="quiz-next">下一题 ›</button>' : '') +
-      '<div class="tiny muted center" style="padding:16px 0">题目来自青大校史与校园常识</div>' +
+      '<div class="tiny muted center" style="padding:16px 0">题目来自青大校史、校园常识与贴吧梗</div>' +
     '</div>';
 }
 
@@ -7943,6 +7977,7 @@ Pages.games = function (route) {
   if (sub === 'leader') return leaderPage();
   if (sub === 'guess') return guessPage();
   if (sub === '2048') return game2048Page();
+  if (sub === 'quiz') return quizPage();
   if (sub === 'rank') return gameRankPage();
   return gamesHomePage();
 };
@@ -7953,17 +7988,18 @@ Pages.games.after = function (route) {
   if (sub === 'leader') return leaderAfter();
   if (sub === 'guess') return guessAfter();
   if (sub === '2048') return game2048After();
+  if (sub === 'quiz') return quizAfter();
   if (sub === 'rank') return gameRankAfter();
   return gamesHomeAfter();
 };
 
 /* ---------- 游戏中心 ---------- */
 const GAME_LIST = [
-  { id: 'adventure', name: '青大奇遇记', emoji: '🧭', cls: 'g-adventure', desc: '从报到到毕业，四年大学生活由你选择', tag: '文字冒险', best: '结局' },
+  { id: 'adventure', name: '青大奇遇记', emoji: '🧭', cls: 'g-adventure', desc: '从金家岭到浮山，四年大学生活由你选择', tag: '文字冒险', best: '结局' },
   { id: 'leader', name: '校领导测试', emoji: '🎓', cls: 'g-leader', desc: '35 道管理场景题，测你像哪位青大校领导', tag: '人格测试', best: '匹配度' },
   { id: 'guess', name: '猜楼挑战', emoji: '🏛️', cls: 'g-guess', desc: '每天一个青大地标，6 次机会猜出它', tag: '每日一题', best: '连胜' },
-  { id: '2048', name: '青大 2048', emoji: '🔢', cls: 'g-2048', desc: '合成浮山、金家岭、图书馆，直到校徽', tag: '益智', best: '最高分' },
-  { id: 'quiz', name: '青大知多少', emoji: '🎯', cls: 'g-quiz', desc: '60 秒限时抢答，连击越高分越多', tag: '答题闯关', best: '最高分' }
+  { id: '2048', name: '青大 2048', emoji: '🔢', cls: 'g-2048', desc: '合成剑湖、慧湖、水上餐厅，直到校徽', tag: '益智', best: '最高分' },
+  { id: 'quiz', name: '青大知多少', emoji: '🎯', cls: 'g-quiz', desc: '校史 + 校园梗，60 秒限时抢答', tag: '答题闯关', best: '最高分' }
 ];
 
 function gamesHomePage() {
@@ -7974,7 +8010,7 @@ function gamesHomePage() {
   return navTopbar() +
     '<div class="page">' +
       '<div class="game-title-row"><div><div class="section-title" style="font-size:20px">游戏角</div>' +
-        '<div class="tiny muted" style="margin-top:3px">课间五分钟，来点青大限定的</div></div>' +
+        '<div class="tiny muted" style="margin-top:3px">课间五分钟，来点青大梗</div></div>' +
         '<button class="icon-btn" data-nav="#/games/rank" aria-label="游戏榜">🏆</button></div>' +
       gameHero('今日推荐 · ' + pick.name, pick.desc, pick.emoji, 'is-feature') +
       '<button class="btn btn-primary btn-block" style="margin-top:10px" data-nav="#/games/' + pick.id + '">开始玩 ›</button>' +
@@ -8020,37 +8056,44 @@ const ADV_START = 'start';
 
 const ADV = {
   start: {
-    ch: 1, title: '报到日', text: '九月的青岛，海风把录取通知书吹得哗哗响。你拖着行李箱站在校门口，眼前是「青岛大学」四个大字。手机里躺着三条消息：室友喊你回宿舍开黑，社团招新在广场摆摊，图书馆今天开放参观。',
+    ch: 1, title: '金家岭报到', text: '九月的青岛，海风把录取通知书吹得哗哗响。大一新生先在金家岭校区报到，校门口拖着行李箱的人排成长队。远处是剑湖，学长指着旁边的食堂说：「那就是水上餐厅。」手机里三条消息：室友喊你回宿舍，社团在操场摆摊，还有一条提醒你领军训服。',
     choices: [
-      { t: '先去宿舍，认识室友', e: { social: 6, body: 2 }, next: 'dorm', note: '你拎着箱子推开宿舍门，三个陌生人抬头看你。' },
-      { t: '一个人逛逛校园', e: { mind: 5, body: 3 }, next: 'walk', note: '你沿着小路慢慢走，把教学楼一栋栋记在心里。' },
-      { t: '先去图书馆看看', e: { study: 6, mind: 2 }, next: 'library', note: '图书馆的空调和书页味让你一下子安静下来。' }
+      { t: '先去宿舍，认识室友', e: { social: 6, body: 2 }, next: 'dorm', note: '你推开宿舍门，三个陌生人正互相递水，像认识了很久。' },
+      { t: '绕剑湖走一圈，熟悉校园', e: { mind: 5, body: 5 }, next: 'walk', note: '剑湖的风把暑气吹散，你拍下了第一张校园照。' },
+      { t: '去水上餐厅吃第一顿饭', e: { study: 3, social: 3, mind: 2 }, next: 'canteen', note: '你端着餐盘找座位，第一次见识到饭点的战斗力。' }
+    ]
+  },
+  canteen: {
+    ch: 1, title: '水上餐厅', text: '水上餐厅的窗口排着长队。你前面的人熟练地点了「一食堂麻辣烫」，后面的学姐在纠结「三食堂吊炉烤肉」。你端着餐盘站在人群里，忽然意识到：大学四年，可能要在这里解决很多顿饭。',
+    choices: [
+      { t: '拼桌认识新同学', e: { social: 5, mind: 2 }, next: 'dorm', note: '你和两个陌生人拼桌，聊着聊着发现是同一个学院。' },
+      { t: '吃完去操场看百团大战', e: { social: 4, body: 5 }, next: 'walk', note: '操场边摆满了社团摊位，学长学姐塞给你一摞传单。' }
     ]
   },
   dorm: {
-    ch: 1, title: '宿舍夜谈', text: '室友们正围着电脑打游戏，见你回来热情地递上耳机。另一边，班群通知今晚有第一次班会，竞选班委。',
+    ch: 1, title: '宿舍夜谈', text: '室友们正围着电脑打游戏，见你回来热情地递上耳机。有人从行李箱里掏出一袋家乡特产，有人已经开始研究「大二搬浮山」的路线。班群通知：今晚第一次班会，竞选班委。',
     choices: [
       { t: '和室友开黑，先熟起来', e: { social: 6, study: -3, mind: 2 }, next: 'classmeet', note: '一局打完，你们已经互相起了外号。' },
       { t: '婉拒，去教室准备班会', e: { study: 4, social: -2 }, next: 'classmeet', note: '你提前到了教室，把竞选稿写在本子上。' }
     ]
   },
   walk: {
-    ch: 1, title: '百团大战', text: '广场上摆满了社团摊位：辩论社、编程协会、摄影社、篮球社……学长学姐热情地往你手里塞传单。',
+    ch: 1, title: '百团大战', text: '操场边摆满了社团摊位：辩论社、编程协会、摄影社、篮球社，还有国旗护卫队在招新。学长学姐热情地往你手里塞传单，有人喊：「学弟，加个社团呗，二课分好拿！」',
     choices: [
       { t: '加入辩论社', e: { social: 6, mind: 3 }, f: 'club', next: 'classmeet', note: '你在报名表上写下名字，学长说下周就有新生赛。' },
       { t: '加入编程协会', e: { study: 5, social: 3 }, f: 'tech', next: 'classmeet', note: '协会群里正在讨论算法题，你默默收藏了。' },
-      { t: '只拿传单，再想想', e: { mind: 3 }, next: 'classmeet', note: '你把传单叠好塞进包里，决定先观察一周。' }
+      { t: '只拿传单，去图书馆躲清静', e: { mind: 3, study: 3 }, next: 'library', note: '你把传单叠好塞进包里，决定先观察一周。' }
     ]
   },
   library: {
-    ch: 1, title: '图书馆偶遇', text: '你在书架间遇到一位抱着厚厚专业书的学长。他看你盯着课程表发呆，主动问你是不是新生。',
+    ch: 1, title: '图书馆偶遇', text: '金家岭校区的图书馆不大，但自习的人不少。你在书架间遇到一位抱着厚厚专业书的学长，他看你盯着课程表发呆，主动问你是不是新生。窗外能看到剑湖的一角。',
     choices: [
       { t: '请他推荐选课和老师', e: { study: 4, social: 3 }, next: 'classmeet', note: '学长给你列了一份「避坑清单」，你如获至宝。' },
       { t: '道谢后自己安静看书', e: { study: 6, mind: 2 }, next: 'classmeet', note: '你借了一本专业导论，在窗边坐到闭馆。' }
     ]
   },
   classmeet: {
-    ch: 1, title: '第一次班会', text: '班主任让大家自我介绍，然后竞选班委。教室里安静得能听见空调声，你握着笔，心跳有点快。',
+    ch: 1, title: '第一次班会', text: '班主任让大家自我介绍，然后竞选班委。教室里安静得能听见空调声。你发现班里有一半人来自省内，另一半从全国各地赶来，有人已经开始盘算周末去台东怎么走。',
     choices: [
       { t: '上台竞选班长', e: { social: 7, mind: 3 }, f: 'leader', next: 'midterm', note: '你讲完最后一句话，台下响起掌声。' },
       { t: '报名学习委员', e: { study: 5, social: 3 }, f: 'committe', next: 'midterm', note: '你成了老师和同学之间的那座小桥。' },
@@ -8058,15 +8101,23 @@ const ADV = {
     ]
   },
   midterm: {
-    ch: 1, title: '期末周', text: '第一次期末周来得比想象中快。高数、英语、专业导论堆在桌上，宿舍里有人通宵，有人已经开始摆烂。',
+    ch: 1, title: '期末周', text: '第一次期末周来得比想象中快。高数、英语、专业导论堆在桌上，宿舍里有人通宵，有人已经开始摆烂。图书馆的座位早上七点就被占满，剑湖边的长椅上全是背书的人。',
     choices: [
-      { t: '泡图书馆，规律复习', e: { study: 9, body: -3, mind: -1 }, next: 'sophomore', note: '你每天八点出门，闭馆才回，笔记写了厚厚一本。' },
-      { t: '和室友通宵突击', e: { study: 5, body: -6, social: 3 }, next: 'sophomore', note: '凌晨三点的宿舍，泡面味和公式一起飘。' },
-      { t: '稳住心态，抓重点', e: { study: 6, mind: 4 }, next: 'sophomore', note: '你没有熬夜，按重点复习，考试时反而很清醒。' }
+      { t: '泡图书馆，规律复习', e: { study: 9, body: -3, mind: -1 }, next: 'move', note: '你每天八点出门，闭馆才回，笔记写了厚厚一本。' },
+      { t: '和室友通宵突击', e: { study: 5, body: -6, social: 3 }, next: 'move', note: '凌晨三点的宿舍，泡面味和公式一起飘。' },
+      { t: '去剑湖边背书，抓重点', e: { study: 6, mind: 4 }, next: 'move', note: '湖风把困意吹走，你按重点复习，考试时反而很清醒。' }
+    ]
+  },
+  move: {
+    ch: 2, title: '搬校区', text: '大二开学，计科、物理、材料等学院要从金家岭搬去浮山。行李装了一整车，校车沿着香港东路往西开。下车的那一刻，你抬头看见浮山就在身后，学长说：「欢迎来到爬山大学，以后上课先爬坡。」',
+    choices: [
+      { t: '提前去踩点教学楼', e: { body: 6, mind: 4, study: 2 }, next: 'sophomore', note: '你从宿舍走到博文楼，来回两趟，腿已经开始酸。' },
+      { t: '先和室友把宿舍收拾好', e: { social: 5, body: 3 }, next: 'sophomore', note: '你们把行李归位，窗外能看见浮山的轮廓。' },
+      { t: '坐校车回金家岭再看一眼剑湖', e: { mind: 5, social: 2 }, next: 'sophomore', note: '你在剑湖边站了一会儿，和一年前的自己说了声再见。' }
     ]
   },
   sophomore: {
-    ch: 2, title: '专业分流', text: '大二开学，专业分流摆在面前。热门方向竞争激烈，兴趣方向人少但前景未知，父母在电话里各有各的建议。',
+    ch: 2, title: '专业分流', text: '专业分流摆在面前。热门方向竞争激烈，兴趣方向人少但前景未知。辅导员说：「选之前想清楚，别只看今年什么火。」父母在电话里各有各的建议，宿舍群里也在互相打听。',
     choices: [
       { t: '冲最热门的专业', e: { study: 7, mind: -3 }, f: 'hot_major', next: 'contest', note: '你咬咬牙递了申请，排名刚好压线。' },
       { t: '选自己真正感兴趣的方向', e: { study: 4, mind: 6 }, f: 'interest', next: 'contest', note: '你在志愿表上写下那个让眼睛发亮的名字。' },
@@ -8074,31 +8125,31 @@ const ADV = {
     ]
   },
   contest: {
-    ch: 2, title: '竞赛与实验室', text: '专业课老师发来消息：有个竞赛缺人，实验室也在招本科生打杂。另一边，社团正在筹备校园活动。',
+    ch: 2, title: '竞赛与实验室', text: '专业课老师发来消息：挑战杯缺人，实验室在招本科生，AI 编程马拉松也开始报名。另一边，社团正在筹备校园活动。你算了算时间，发现哪条路都不轻松。',
     choices: [
-      { t: '组队参加竞赛', e: { study: 7, body: -3, social: 3 }, f: 'contest', next: 'love', note: '你们队在实验室熬了三个通宵，最后拿了省奖。' },
+      { t: '组队参加挑战杯', e: { study: 7, body: -3, social: 3 }, f: 'contest', next: 'love', note: '你们队在实验室熬了三个通宵，最后拿了省奖。' },
       { t: '进实验室跟老师做项目', e: { study: 8, social: -2, mind: 2 }, f: 'research', next: 'love', note: '你第一次读到真正的论文，也第一次知道自己有多菜。' },
-      { t: '留在社团办活动', e: { social: 8, study: -2 }, f: 'club', next: 'love', note: '活动当天下了雨，但来的人比预想多。' }
+      { t: '和朋友把社团活动做成校园品牌', e: { social: 8, study: 2, mind: 3 }, f: 'startup', next: 'love', note: '活动办成了系列，你们开始认真讨论要不要注册个工作室。' }
     ]
   },
   love: {
-    ch: 2, title: '心动与陪伴', text: '这段时间，有个人总在图书馆同一张桌子出现。你们从借笔开始，聊到课程、电影和未来。与此同时，室友最近情绪低落。',
+    ch: 2, title: '心动与陪伴', text: '这段时间，有个人总在图书馆同一张桌子出现。你们从借笔开始，聊到课程、电影和未来。周末你们会绕着慧湖走一圈，或者坐公交去台东吃夜宵。与此同时，室友最近情绪低落。',
     choices: [
       { t: '勇敢表白', e: { social: 6, mind: 6, study: -2 }, f: 'love', next: 'junior', note: '对方笑着说：「我等你这句话很久了。」' },
-      { t: '先陪室友走出低谷', e: { social: 5, mind: 4 }, f: 'friend', next: 'junior', note: '你陪室友在操场走了很多圈，他 finally 笑了。' },
-      { t: '把心思放回自己身上', e: { study: 4, body: 4, mind: 3 }, next: 'junior', note: '你开始跑步、早睡，把生活过得更像自己。' }
+      { t: '先陪室友走出低谷', e: { social: 5, mind: 4 }, f: 'friend', next: 'junior', note: '你陪室友在操场走了很多圈，他终于笑了。' },
+      { t: '把心思放回自己身上', e: { study: 4, body: 6, mind: 3 }, next: 'junior', note: '你开始跑步、早睡，把生活过得更像自己。' }
     ]
   },
   junior: {
-    ch: 3, title: '实习季', text: '大三的秋天，简历还是一片空白。大厂实习、本地公司、留校科研，三条路摆在面前，每条都有人劝你。',
+    ch: 3, title: '实习季', text: '大三的秋天，简历还是一片空白。大厂实习、青岛本地企业、留校科研，三条路摆在面前。学长说：「海信、海尔、歌尔每年都来，但竞争也不小。」你看着招聘网站，关掉又打开。',
     choices: [
       { t: '投大厂，去大城市看看', e: { study: 5, social: 4, body: -3 }, f: 'intern', next: 'future', note: '你挤过早高峰的地铁，也在工位上见过凌晨的灯。' },
-      { t: '去本地小公司，稳一点', e: { study: 3, social: 3, mind: 4 }, f: 'intern', next: 'future', note: '公司不大，但你什么都能上手，成长得很快。' },
+      { t: '去青岛本地企业，稳一点', e: { study: 3, social: 3, mind: 4 }, f: 'intern', next: 'future', note: '公司离学校不远，你周末还能回浮山吃顿饭。' },
       { t: '留在实验室做科研', e: { study: 8, social: -2 }, f: 'research', next: 'future', note: '你开始独立跑实验，第一次体会到「做出东西」的快乐。' }
     ]
   },
   future: {
-    ch: 3, title: '岔路口', text: '保研名额、考研自习室、秋招宣讲会同时向你招手。宿舍夜谈的话题从游戏变成了未来，每个人都有些焦虑。',
+    ch: 3, title: '岔路口', text: '保研名额、考研自习室、秋招宣讲会同时向你招手。宿舍夜谈的话题从游戏变成了未来，每个人都有些焦虑。图书馆的灯亮到很晚，剑湖和慧湖边的背书声此起彼伏。',
     choices: [
       { t: '冲保研，把绩点拉满', e: { study: 9, body: -4, mind: -2 }, f: 'baoyan', next: 'pressure', note: '你把所有选修课都选成了给分好的，绩点一点点往上爬。' },
       { t: '准备考研，再拼一次', e: { study: 7, mind: -3, body: -2 }, f: 'kaoyan', next: 'pressure', note: '你在自习室占了一个固定座位，桌上贴满倒计时。' },
@@ -8106,15 +8157,15 @@ const ADV = {
     ]
   },
   pressure: {
-    ch: 3, title: '压力爆表', text: '连续几周的连轴转之后，你在某个深夜突然什么都不想做了。手机屏幕亮着，消息一条接一条。',
+    ch: 3, title: '压力爆表', text: '连续几周的连轴转之后，你在某个深夜突然什么都不想做了。手机屏幕亮着，消息一条接一条。窗外是浮山的轮廓，楼下食堂的灯还亮着。',
     choices: [
-      { t: '去操场跑几圈', e: { body: 8, mind: 6, study: -2 }, next: 'senior', note: '汗水把脑子里的噪音冲淡了，你重新找回节奏。' },
-      { t: '找朋友大吐苦水', e: { social: 6, mind: 7 }, next: 'senior', note: '朋友没有讲大道理，只请你吃了一顿热乎的夜宵。' },
-      { t: '硬扛，把事做完再说', e: { study: 5, body: -6, mind: -5 }, next: 'senior', note: '事情是做完了，但你在床上躺了整整一天。' }
+      { t: '去操场跑几圈', e: { body: 16, mind: 6, study: -2 }, next: 'senior', note: '汗水把脑子里的噪音冲淡了，你重新找回节奏。' },
+      { t: '找朋友去台东吃夜宵', e: { social: 6, mind: 7 }, next: 'senior', note: '朋友没有讲大道理，只请你吃了一顿热乎的野馄饨。' },
+      { t: '给自己放个假，去海边走走', e: { study: -8, mind: 7, body: 4 }, f: 'comeback', next: 'senior', note: '你没有硬撑，给自己放了个假。回来后反而想清楚了。' }
     ]
   },
   senior: {
-    ch: 4, title: '毕业设计', text: '大四，毕业设计选题发下来。有人抢热门题，有人想水过去，也有人想认真做点能写进简历的东西。',
+    ch: 4, title: '毕业设计', text: '大四，毕业设计选题发下来。有人抢热门题，有人想水过去，也有人想认真做点能写进简历的东西。导师说：「别选太大的题，能做完比做得漂亮重要。」',
     choices: [
       { t: '认真做一个完整的项目', e: { study: 8, body: -3, mind: 2 }, f: 'thesis_good', next: 'trip', note: '你从零搭起系统，答辩时老师问了很久，最后点了头。' },
       { t: '选个稳妥题，按时交', e: { study: 3, mind: 3 }, next: 'trip', note: '你没有折腾，顺利通过，把时间留给了更重要的人。' },
@@ -8122,47 +8173,48 @@ const ADV = {
     ]
   },
   trip: {
-    ch: 4, title: '毕业旅行', text: '论文提交后，宿舍群开始讨论毕业旅行。有人想去海边，有人想回家陪父母，也有人想留在学校把没走完的地方走一遍。',
+    ch: 4, title: '毕业旅行', text: '论文提交后，宿舍群开始讨论毕业旅行。有人想去石老人看日出，有人想坐公交去台东吃最后一顿夜市，也有人想留在学校，把浮山、剑湖、慧湖没走完的地方走一遍。',
     choices: [
-      { t: '和室友去海边看日出', e: { social: 7, mind: 6, body: 3 }, f: 'trip_sea', next: 'graduation', note: '凌晨四点的海边，你们冻得发抖，却笑得很大声。' },
+      { t: '和室友去石老人看日出', e: { social: 7, mind: 6, body: 8 }, f: 'trip_sea', next: 'graduation', note: '凌晨四点的海边，你们冻得发抖，却笑得很大声。' },
       { t: '回家陪父母吃顿饭', e: { mind: 7, social: 3 }, f: 'trip_home', next: 'graduation', note: '妈妈做了一桌菜，爸爸难得没有催你找工作。' },
-      { t: '一个人把校园再走一遍', e: { mind: 8, study: 2 }, f: 'trip_solo', next: 'graduation', note: '你从图书馆走到操场，把四年的路重新走了一遍。' }
+      { t: '一个人把校园再走一遍', e: { mind: 8, study: 2 }, f: 'trip_solo', next: 'graduation', note: '你从浮山走到慧湖，把四年的路重新走了一遍。' }
     ]
   },
   graduation: {
-    ch: 4, title: '毕业典礼', text: '学位服、鲜花、相机，还有怎么也拍不全的合影。主持人念到你的名字时，你忽然想起四年前拖着行李箱站在校门口的那个下午。',
+    ch: 4, title: '毕业典礼', text: '学位服、鲜花、相机，还有怎么也拍不全的合影。主持人念到你的名字时，你忽然想起四年前拖着行李箱站在金家岭校门口的那个下午。海风从远处吹来，带着一点咸味。',
     choices: [
-      { t: '上台作为代表发言', e: { social: 6, mind: 5 }, next: 'final', note: '你讲起海风、图书馆和宿舍夜谈，台下有人红了眼眶。' },
+      { t: '上台作为代表发言', e: { social: 6, mind: 5 }, next: 'final', note: '你讲起海风、剑湖和宿舍夜谈，台下有人红了眼眶。' },
       { t: '和重要的人安静合影', e: { social: 5, mind: 6 }, next: 'final', note: '你们没有说太多，只约定以后常联系。' },
-      { t: '提前离场，去看一次海', e: { mind: 7, body: 2 }, next: 'final', note: '你沿着海边走了很久，把四年慢慢放下。' }
+      { t: '提前离场，去海边走走', e: { mind: 7, body: 2 }, next: 'final', note: '你沿着海边走了很久，把四年慢慢放下。' }
     ]
   },
 
   end_academic: {
-    end: true, emoji: '🎓', title: '学术之星', text: '你带着扎实的绩点和科研经历毕业，拿到了理想学校的推免资格。导师说：「你是我带过最坐得住的学生。」你知道，那些在实验室熬过的夜，终于有了回音。'
+    end: true, emoji: '🎓', title: '学术之星', text: '你带着扎实的绩点和科研经历毕业，拿到了理想学校的推免资格。导师说：「你是我带过最坐得住的学生。」你想起那些在实验室熬过的夜，和浮山脚下亮到很晚的灯。'
   },
   end_bigco: {
     end: true, emoji: '💼', title: '大厂新星', text: '你带着几段实习和完整的项目毕业，顺利进入心仪的公司。入职第一天，你在工位上贴了一张青岛的海。忙碌的时候抬头看看，就想起浮山的风。'
   },
   end_startup: {
-    end: true, emoji: '🚀', title: '校园创业家', text: '你和伙伴把社团里的小点子做成了真正的小生意。毕业时，公司已经有了第一间办公室。你知道前路很难，但你已经习惯了从零开始。'
+    end: true, emoji: '🚀', title: '校园创业家', text: '你和伙伴把社团里的小点子做成了真正的小生意。从学校旁边的咖啡馆起步，毕业时，公司已经有了第一间办公室。你知道前路很难，但你已经习惯了从零开始。'
   },
   end_leader: {
-    end: true, emoji: '🏆', title: '社团领袖', text: '四年里你组织了无数场活动，认识了大半个学校的人。毕业那天，很多人来和你合影。你忽然明白，大学给你的不只是知识，还有一群愿意一起做事的人。'
+    end: true, emoji: '🏆', title: '社团领袖', text: '四年里你组织了无数场活动，从百团大战到毕业晚会，认识了大半个学校的人。毕业那天，很多人来和你合影。你忽然明白，大学给你的不只是知识，还有一群愿意一起做事的人。'
   },
   end_sport: {
     end: true, emoji: '🏃', title: '运动健将', text: '你把操场跑成了第二个宿舍。体测轻松满分，校运会拿过名次，连毕业旅行都是骑行。你带着一身好体力和好心情离开校园，准备去跑更远的路。'
   },
   end_happy: {
-    end: true, emoji: '🌤️', title: '快乐毕业人', text: '你没有被绩点和 offer 绑架，认真上课，也认真生活。毕业时，你的相册里全是日落、朋友和好吃的。你说，这四年没有白过。'
+    end: true, emoji: '🌤️', title: '快乐毕业人', text: '你没有被绩点和 offer 绑架，认真上课，也认真生活。毕业时，你的相册里全是仁园的烤鸭饭、台东的夜市、剑湖和慧湖的日落。你说，这四年没有白过。'
   },
   end_comeback: {
-    end: true, emoji: '🌱', title: '逆风翻盘', text: '前几年你走过弯路，成绩单不太好看，也迷茫过很久。但在最后一年，你重新捡起课本，一点点把坑填上。毕业那天，你没有拿到最耀眼的结果，却拿回了对自己的信心。'
+    end: true, emoji: '🌱', title: '逆风翻盘', text: '前几年你走过弯路，成绩单不太好看，也迷茫过很久。但在最后一年，你重新捡起课本，在考研自习室一点点把坑填上。毕业那天，你没有拿到最耀眼的结果，却拿回了对自己的信心。'
   },
   end_normal: {
     end: true, emoji: '🎒', title: '普通而闪光的四年', text: '你没有成为传奇，也没有掉队。你有过通宵、挂科边缘、心动和告别，也有一群能随时约饭的朋友。毕业照上你笑得很普通，但你知道，这四年只属于你。'
   }
 };
+
 
 function advDefault() {
   return {
@@ -8199,12 +8251,12 @@ function advAttrBar(st) {
 function advEndingNode(st) {
   const a = st.attrs, f = st.flags || [];
   if (a.study >= 85 && (f.indexOf('research') >= 0 || f.indexOf('baoyan') >= 0)) return 'end_academic';
-  if (f.indexOf('startup') >= 0 || (a.social >= 85 && a.study >= 55)) return 'end_startup';
+  if ((f.indexOf('startup') >= 0 && a.social >= 75) || (a.social >= 85 && a.study >= 55)) return 'end_startup';
   if (f.indexOf('intern') >= 0 && a.study >= 68) return 'end_bigco';
+  if ((f.indexOf('comeback') >= 0 && a.study < 60) || (a.study < 55 && a.mind >= 70)) return 'end_comeback';
   if (a.social >= 80) return 'end_leader';
-  if (a.body >= 80) return 'end_sport';
+  if (a.body >= 70) return 'end_sport';
   if (a.mind >= 80) return 'end_happy';
-  if (a.study < 40 && a.mind >= 65) return 'end_comeback';
   return 'end_normal';
 }
 
@@ -8241,7 +8293,7 @@ function advIntroPage() {
         '<div class="adv-cover-emoji">🧭</div>' +
         '<div class="adv-cover-title">青大奇遇记</div>' +
         '<div class="adv-cover-sub">从报到日到毕业典礼，你的每个选择都算数</div>' +
-        '<div class="adv-cover-tags"><span>4 章</span><span>12 个选择</span><span>8 种结局</span></div>' +
+        '<div class="adv-cover-tags"><span>4 章</span><span>16 个选择</span><span>8 种结局</span></div>' +
       '</div>' +
       '<div class="card" style="margin-top:12px"><div class="small muted" style="line-height:1.9">' +
         '· 每次选择会改变 <b>学业 / 社交 / 体力 / 心态</b> 四项属性<br>' +
@@ -8677,36 +8729,36 @@ leaderAfter = function () {
 let GUESS_MORE = false;
 
 const GUESS_PLACES = [
-  { n: '博文楼', c: '浮山', t: '教学楼', d: '文科课程与公选课常在这里' },
-  { n: '博学楼', c: '浮山', t: '教学楼', d: '很多专业的专业课教室' },
-  { n: '博知楼', c: '浮山', t: '教学楼', d: '名字取自「博学求知」' },
-  { n: '博远楼', c: '浮山', t: '教学楼', d: '东院一侧的教学楼' },
-  { n: '博逸楼', c: '浮山', t: '教学楼', d: '名字里有「逸」，但课并不轻松' },
-  { n: '博雅楼', c: '浮山', t: '教学楼', d: '艺术与人文气息比较浓' },
-  { n: '德音楼', c: '浮山', t: '教学楼', d: '马院同学常在这里上课' },
+  { n: '博文楼', c: '浮山', t: '教学楼', d: '学生事务大厅在一楼，补办学生证来这儿' },
+  { n: '博学楼', c: '浮山', t: '教学楼', d: '原名西1教，很多人的早八起点' },
+  { n: '博知楼', c: '浮山', t: '教学楼', d: '名字取自「博学求知」，考试周自习热门' },
+  { n: '博远楼', c: '浮山', t: '教学楼', d: '东院一侧，离食堂有点距离' },
+  { n: '博逸楼', c: '浮山', t: '教学楼', d: '名字里有「逸」，课可一点都不轻松' },
+  { n: '博雅楼', c: '浮山', t: '教学楼', d: '艺术人文气息浓，路过能听到琴声' },
+  { n: '德音楼', c: '浮山', t: '教学楼', d: '北院师范学院，马院同学常来' },
   { n: '德雅楼', c: '浮山', t: '教学楼', d: '有排练厅，常能听到琴声' },
   { n: '德晖楼', c: '浮山', t: '教学楼', d: '名字里有「晖」，采光不错' },
-  { n: '静思楼', c: '浮山', t: '教学楼', d: '适合安静自习的老楼' },
-  { n: '慎行楼', c: '浮山', t: '教学楼', d: '名字提醒你：作业要按时交' },
-  { n: '行思楼', c: '浮山', t: '教学楼', d: '「行」与「思」各占一半' },
-  { n: '图文中心', c: '浮山', t: '图书馆', d: '查资料、写论文的常去之处' },
-  { n: '图书馆', c: '浮山', t: '图书馆', d: '考试周一座难求' },
-  { n: '浩园', c: '浮山', t: '宿舍区', d: '很多同学的宿舍在这里' },
-  { n: '泓园', c: '浮山', t: '宿舍区', d: '马院同学常被安排在这里' },
-  { n: '西院', c: '浮山', t: '校区', d: '浮山校区的西侧生活区' },
-  { n: '东院', c: '浮山', t: '校区', d: '浮山校区的东侧教学区' },
-  { n: '北院', c: '浮山', t: '校区', d: '操场和球场集中的区域' },
-  { n: '浮山校区', c: '浮山', t: '校区', d: '青大的主校区' },
-  { n: '金家岭校区', c: '金家岭', t: '校区', d: '大一新生常在这里开始大学生活' },
-  { n: '松山校区', c: '松山', t: '校区', d: '医学部专属校区' },
+  { n: '静思楼', c: '浮山', t: '教学楼', d: '原西9/10/11教，考试周一座难求' },
+  { n: '慎行楼', c: '浮山', t: '教学楼', d: '保卫处在一楼，名字提醒你注意安全' },
+  { n: '行思楼', c: '浮山', t: '教学楼', d: '原西4教，东院教学楼，行与思各占一半' },
+  { n: '图文中心', c: '浮山', t: '图书馆', d: '查资料写论文，空调很足' },
+  { n: '图书馆', c: '浮山', t: '图书馆', d: '考试周早上七点就有人排队' },
+  { n: '浩园', c: '浮山', t: '宿舍区', d: '原经贸部疗养院，浩园餐厅掉渣饼出名' },
+  { n: '泓园', c: '浮山', t: '宿舍区', d: '宿舍区，离东院食堂近' },
+  { n: '西院', c: '浮山', t: '校区', d: '慧湖在百卉路西侧，晚饭后适合散步' },
+  { n: '东院', c: '浮山', t: '校区', d: '行思楼、滢园餐厅都在这一片' },
+  { n: '北院', c: '浮山', t: '校区', d: '师范学院，德音楼和浏园餐厅' },
+  { n: '浮山校区', c: '浮山', t: '校区', d: '背依浮山面朝大海，上课要爬坡' },
+  { n: '金家岭校区', c: '金家岭', t: '校区', d: '大一新生集中，剑湖和水上餐厅' },
+  { n: '松山校区', c: '松山', t: '校区', d: '医学部，登州路 38 号' },
   { n: '体育馆', c: '浮山', t: '体育', d: '下雨天也能上体育课' },
   { n: '田径场', c: '浮山', t: '体育', d: '夜跑和体测的主场' },
   { n: '篮球场', c: '浮山', t: '体育', d: '傍晚最热闹的地方之一' },
   { n: '科技园', c: '浮山', t: '地标', d: '名字听起来就很「产学研」' },
-  { n: '文化艺术楼', c: '浮山', t: '教学楼', d: '有琴房、排练厅和展厅' },
+  { n: '文化艺术楼', c: '浮山', t: '教学楼', d: '琴房、排练厅、展厅，艺术生主场' },
   { n: '纺织实验楼', c: '浮山', t: '实验楼', d: '青大纺织特色的老楼' },
   { n: '东院实验楼', c: '浮山', t: '实验楼', d: '做实验要提前占位置' },
-  { n: '双子楼', c: '浮山', t: '地标', d: '两栋楼并排站着，很好认' },
+  { n: '双子楼', c: '浮山', t: '地标', d: '两栋楼并排站着，毕业照热门背景' },
   { n: '浮山书院', c: '浮山', t: '地标', d: '听名字就很有书卷气' },
   { n: '档案馆', c: '浮山', t: '办公楼', d: '查档案、办证明会来这里' }
 ];
@@ -8844,14 +8896,14 @@ function guessAfter() {
 const G2048 = [
   { v: 2, n: '青大', e: '🏫', bg: '#dbeafe', fg: '#1e3a8a' },
   { v: 4, n: '浮山', e: '⛰️', bg: '#bfdbfe', fg: '#1e3a8a' },
-  { v: 8, n: '金家岭', e: '🌊', bg: '#a7f3d0', fg: '#065f46' },
-  { v: 16, n: '松山', e: '🌲', bg: '#bbf7d0', fg: '#065f46' },
-  { v: 32, n: '图书馆', e: '📚', bg: '#fde68a', fg: '#78350f' },
-  { v: 64, n: '博文楼', e: '🏛️', bg: '#fcd34d', fg: '#78350f' },
-  { v: 128, n: '食堂', e: '🍜', bg: '#fdba74', fg: '#7c2d12' },
-  { v: 256, n: '操场', e: '🏃', bg: '#fca5a5', fg: '#7f1d1d' },
-  { v: 512, n: '实验楼', e: '🧪', bg: '#c4b5fd', fg: '#4c1d95' },
-  { v: 1024, n: '毕业帽', e: '🎓', bg: '#a5b4fc', fg: '#312e81' },
+  { v: 8, n: '金家岭', e: '🌊', bg: '#bbf7d0', fg: '#065f46' },
+  { v: 16, n: '松山', e: '🌲', bg: '#86efac', fg: '#065f46' },
+  { v: 32, n: '剑湖', e: '🪷', bg: '#5eead4', fg: '#134e4a' },
+  { v: 64, n: '慧湖', e: '🦆', bg: '#6ee7b7', fg: '#065f46' },
+  { v: 128, n: '水上餐厅', e: '🍜', bg: '#fdba74', fg: '#7c2d12' },
+  { v: 256, n: '仁园', e: '🍱', bg: '#fca5a5', fg: '#7f1d1d' },
+  { v: 512, n: '图文中心', e: '📚', bg: '#c4b5fd', fg: '#4c1d95' },
+  { v: 1024, n: '双子楼', e: '🏢', bg: '#a5b4fc', fg: '#312e81' },
   { v: 2048, n: '校徽', e: '🏅', bg: '#f9a8d4', fg: '#831843' },
   { v: 4096, n: '传奇', e: '👑', bg: '#f472b6', fg: '#500724' }
 ];
