@@ -149,7 +149,9 @@ function meContrib() {
     ['like', '标记有用', '👍']
   ];
   const typeName = { review: '巡检', submit: '纠错', comment: '讨论', image: '拍照', like: '有用' };
-  const rows = Object.keys(State.data.contribLog || {}).sort().reverse().slice(0, 12);
+  const rows = Object.keys(State.data.contribLog || {})
+    .filter((k) => k !== LEGACY_CONTRIB_DATE)
+    .sort().reverse().slice(0, 12);
   const logHtml = rows.map((k) => {
     const day = State.data.contribLog[k] || {};
     const parts = CONTRIB_TYPES.filter((t) => day[t]).map((t) => typeName[t] + ' ' + day[t]);

@@ -501,6 +501,34 @@ function mergeState(a, b) {
   return out;
 }
 
+const LEGACY_CONTRIB_DATE = '2000-01-01';
+
+/** 把旧版 submitCount / commentCount / likes 折算进 contribLog，保证共建值与统计一致 */
+function seedContribLog() {
+  const log = State.data.contribLog || {};
+  const submit = Number(State.data.submitCount) || 0;
+  const comment = Number(State.data.commentCount) || 0;
+  const liked = Object.keys(State.data.likes || {}).filter((k) => State.data.likes[k]).length;
+  let knownSubmit = 0, knownComment = 0, knownLike = 0;
+  Object.keys(log).forEach((k) => {
+    const d = log[k] || {};
+    knownSubmit += Number(d.submit || 0);
+    knownComment += Number(d.comment || 0);
+    knownLike += Number(d.like || 0);
+  });
+  const addSubmit = Math.max(0, submit - knownSubmit);
+  const addComment = Math.max(0, comment - knownComment);
+  const addLike = Math.max(0, liked - knownLike);
+  if (!addSubmit && !addComment && !addLike) return;
+  const day = Object.assign({}, log[LEGACY_CONTRIB_DATE] || {});
+  day.submit = Number(day.submit || 0) + addSubmit;
+  day.comment = Number(day.comment || 0) + addComment;
+  day.like = Number(day.like || 0) + addLike;
+  log[LEGACY_CONTRIB_DATE] = day;
+  State.data.contribLog = log;
+  Store.set(STATE_KEY, State.data);
+}
+
 const State = {
   data: Object.assign({}, DEFAULT_STATE, Store.get(STATE_KEY, {})),
   cloudTimer: null,
@@ -509,6 +537,7 @@ const State = {
     try {
       const local = Store.get(STATE_KEY, {});
       this.data = mergeState(local, {});
+      seedContribLog();
       this.data.dailyDate = this.data.dailyDate || '';
       this.data.daily = this.data.daily || {};
       if (this.data.aiDate !== todayKey()) { this.data.aiDate = todayKey(); this.data.aiCount = 0; }
@@ -707,12 +736,8 @@ function contribMonthCount() {
 }
 
 function contribScore() {
-  const liked = Object.keys(State.data.likes || {}).filter((k) => State.data.likes[k]).length;
-  const submit = Math.max(Number(State.data.submitCount) || 0, contribTotal('submit'));
-  const comment = Math.max(Number(State.data.commentCount) || 0, contribTotal('comment'));
-  const like = Math.max(liked, contribTotal('like'));
-  return submit * 10 + comment * 3 + like * 2 +
-    contribTotal('image') * 5 + contribTotal('review') * 2;
+  return contribTotal('submit') * 20 + contribTotal('comment') * 3 +
+    contribTotal('like') * 2 + contribTotal('image') * 5 + contribTotal('review') * 2;
 }
 
 function contribToday(type) {
