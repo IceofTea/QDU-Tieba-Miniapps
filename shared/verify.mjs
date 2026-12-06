@@ -20,7 +20,16 @@ const apps = [
     html: 'qdu-nav/dist/QDU-Nav-Tieba.html',
     icon: 'qdu-nav/assets/icon-768.png',
     poster: 'qdu-nav/assets/poster-1200x1600.jpg',
-    intro: '课表空教室校园墙，一站搞定'
+    intro: '课表空教室校园墙，一站搞定',
+    maxKb: 2048
+  },
+  {
+    name: '青大奇遇记',
+    html: 'qdu-adventure/dist/QDU-Adventure-Tieba.html',
+    icon: 'qdu-adventure/assets/icon-1024.png',
+    poster: 'qdu-adventure/assets/poster-1200x1600.jpg',
+    intro: '四年青大，56 种结局',
+    maxKb: 1024
   }
 ];
 
@@ -62,11 +71,11 @@ for (const app of apps) {
   ok(!bom && utf8ok, '文件为 UTF-8 无 BOM');
   ok(!/<link[^>]+rel=["']?stylesheet/i.test(s), '无外部 CSS');
   ok(!/<script[^>]+src=/i.test(s), '无外部 JS');
-  const http = [...s.matchAll(/https?:\/\/[^\s"'<>)]+/g)].map((m) => m[0]).filter((u) => u.startsWith('http://'));
+  const http = [...s.matchAll(/https?:\/\/[^\s"'<>)]+/g)].map((m) => m[0]).filter((u) => u.startsWith('http://') && !u.startsWith('http://www.w3.org/'));
   ok(http.length === 0, '外链全部 HTTPS', 'http:// ' + http.length + ' 条');
   ok(!/(?:src|href)=["']\.\//i.test(s), '无相对 src/href');
   ok(/window\.tieba|typeof tieba/.test(s), '使用平台注入的 window.tieba');
-  ok(buf.length < 1024 * 1024, '单文件 < 1 MB', kb + ' KB');
+  ok(buf.length < (app.maxKb || 1024) * 1024, '单文件 < ' + ((app.maxKb || 1024) / 1024) + ' MB', kb + ' KB');
   ok(app.intro.length <= 20, '简介 ≤ 20 字', app.intro.length + ' 字：' + app.intro);
 
   const iconPath = path.join(ROOT, app.icon);

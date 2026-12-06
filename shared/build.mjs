@@ -2,13 +2,15 @@
  * 青大百科 / 青大导航 · 贴吧小应用单文件构建脚本
  * ---------------------------------------------------------------------------
  * 用法：
- *   node shared/build.mjs            # 构建两个应用
+ *   node shared/build.mjs            # 构建三个应用
  *   node shared/build.mjs wiki       # 只构建百科
  *   node shared/build.mjs nav        # 只构建导航
+ *   node shared/build.mjs adventure  # 只构建青大奇遇记
  *
  * 产物：
  *   qdu-wiki/dist/QDU-Wiki-Tieba.html
  *   qdu-nav/dist/QDU-Nav-Tieba.html
+ *   qdu-adventure/dist/QDU-Adventure-Tieba.html
  *
  * 设计：
  *   - 源码分目录维护（HTML/CSS/JS），运行时数据压缩后内嵌；
@@ -70,6 +72,10 @@ function inject(template, map) {
 function safeJs(js) {
   // 避免内联脚本被字符串中的 </script 提前截断
   return js.replace(/<\/script/gi, '<\\/script');
+}
+
+function safeJson(text) {
+  return safeJs(text).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
 
 function encodeData(data) {
@@ -437,6 +443,56 @@ async function prepareNavData() {
 }
 
 /* ============================================================
+   数据准备：QDU-Adventure（青大奇遇记）
+   ============================================================ */
+
+/**
+ * 独立小应用只带「图鉴需要的静态资料」，不带游戏运行时代码。
+ * 游戏本体由 QDU-Nav 的 npm run build:tieba 生成后复制到
+ * qdu-adventure/src/js/01-game.js，构建时只负责内联。
+ */
+async function prepareAdventureData() {
+  const load = async (name) => import(pathToFileURL(path.join(NAV_ROOT, 'src/data', name + '.js')).href);
+  const endingsMod = await load('adventureDetailEndings');
+  const majorsMod = await load('adventureMajors');
+  const eventsMod = await load('adventureEvents');
+  const legendsMod = await load('adventureEventsLegends');
+
+  const eventIds = new Set(Object.keys(eventsMod.DETAIL_FIXED_EVENTS));
+  for (const e of eventsMod.DETAIL_RANDOM_POOL) eventIds.add(e.id);
+
+  return {
+    v: 1,
+    gen: new Date().toISOString().slice(0, 10),
+    site: NAV_SITE,
+    groups: (endingsMod.DETAIL_ENDING_GROUPS || []).map((g) => ({ id: g.id, label: g.label })),
+    endings: (endingsMod.DETAIL_ENDINGS || []).map((e) => ({
+      id: e.id,
+      group: e.group,
+      emoji: e.emoji,
+      title: e.title,
+      desc: e.desc,
+      hint: e.hint
+    })),
+    majors: (majorsMod.DETAIL_MAJORS || []).map((m) => ({
+      id: m.id,
+      name: m.name,
+      terms: m.terms === 10 ? 10 : 8,
+      campus: m.campus || '',
+      desc: m.desc || ''
+    })),
+    years: (majorsMod.DETAIL_YEARS || []).map((y) => ({ id: y.id, label: y.label })),
+    stats: {
+      endings: (endingsMod.DETAIL_ENDINGS || []).length,
+      legends: (legendsMod.DETAIL_LEGEND_EVENTS || []).length,
+      majors: (majorsMod.DETAIL_MAJORS || []).length,
+      events: eventIds.size,
+      stages: 10
+    }
+  };
+}
+
+/* ============================================================
    构建器
    ============================================================ */
 async function buildApp(cfg) {
@@ -452,15 +508,19 @@ async function buildApp(cfg) {
   new vm.Script(appJs, { filename: cfg.name + '-app.js' });
 
   const data = await cfg.prepare();
-  const { json, b64 } = encodeData(data);
-  const lz = read(path.join(HERE, 'vendor/lz-string.min.js'));
+  const jsonMode = cfg.dataMode === 'json';
+  const encoded = jsonMode ? null : encodeData(data);
+  const json = jsonMode ? JSON.stringify(data) : encoded.json;
+  const b64 = jsonMode ? '' : encoded.b64;
+  const lz = jsonMode ? '' : read(path.join(HERE, 'vendor/lz-string.min.js'));
 
   let html = tpl;
   html = inject(html, {
     '/*__CSS__*/': css,
     '/*__LZ__*/': safeJs(lz),
     '/*__APP__*/': safeJs(appJs),
-    '__DATA_B64__': b64
+    '__DATA_B64__': b64,
+    '__DATA_JSON__': safeJson(json)
   });
 
   const outDir = path.join(cfg.dir, 'dist');
@@ -469,10 +529,13 @@ async function buildApp(cfg) {
   fs.writeFileSync(out, html, 'utf8');
   const bytes = validateHtml(html, cfg.name);
 
+  const dataInfo = jsonMode
+    ? 'JSON ' + (json.length / 1024).toFixed(1).padStart(6) + ' KB'
+    : '数据 ' + (json.length / 1024).toFixed(1).padStart(6) + ' KB → ' + (b64.length / 1024).toFixed(1).padStart(5) + ' KB';
   console.log(
     '✔ ' + cfg.name.padEnd(10) +
     ' HTML ' + (bytes / 1024).toFixed(1).padStart(7) + ' KB' +
-    ' · 数据 ' + (json.length / 1024).toFixed(1).padStart(6) + ' KB → ' + (b64.length / 1024).toFixed(1).padStart(5) + ' KB' +
+    ' · ' + dataInfo +
     ' · ' + path.relative(ROOT, out)
   );
   return { out, bytes, data };
@@ -497,8 +560,17 @@ async function main() {
       prepare: prepareNavData
     });
   }
+  if (arg === 'all' || arg === 'adventure') {
+    jobs.push({
+      name: '青大奇遇记',
+      dir: path.join(ROOT, 'qdu-adventure'),
+      outFile: 'QDU-Adventure-Tieba.html',
+      prepare: prepareAdventureData,
+      dataMode: 'json'
+    });
+  }
   if (!jobs.length) {
-    console.error('用法: node shared/build.mjs [wiki|nav|all]');
+    console.error('用法: node shared/build.mjs [wiki|nav|adventure|all]');
     process.exit(1);
   }
   for (const job of jobs) await buildApp(job);
@@ -509,4 +581,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   main().catch((e) => { console.error(e); process.exit(1); });
 }
 
-export { prepareWikiData, prepareNavData };
+export { prepareWikiData, prepareNavData, prepareAdventureData };

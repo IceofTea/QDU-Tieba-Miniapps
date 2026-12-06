@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1024px; height: 1024px; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(120% 100% at 50% 20%, #17485c 0%, #0a1d2b 52%, #060f17 100%);
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    position: relative;
+  }
+  .stars, .stars2 { position: absolute; inset: 0; }
+  .stars {
+    background-image:
+      radial-gradient(2px 2px at 18% 22%, rgba(255,255,255,.8), transparent 60%),
+      radial-gradient(1.6px 1.6px at 78% 16%, rgba(251,191,36,.9), transparent 60%),
+      radial-gradient(1.6px 1.6px at 86% 62%, rgba(94,234,212,.85), transparent 60%),
+      radial-gradient(1.4px 1.4px at 14% 70%, rgba(255,255,255,.6), transparent 60%),
+      radial-gradient(1.4px 1.4px at 66% 84%, rgba(255,255,255,.5), transparent 60%),
+      radial-gradient(1.2px 1.2px at 38% 10%, rgba(255,255,255,.45), transparent 60%),
+      radial-gradient(1.2px 1.2px at 90% 38%, rgba(255,255,255,.4), transparent 60%);
+  }
+  .glow {
+    position: absolute;
+    width: 760px; height: 760px;
+    left: 132px; top: 118px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(45,212,191,.22) 0%, rgba(45,212,191,.06) 44%, transparent 68%);
+    filter: blur(2px);
+  }
+  .orbit {
+    position: absolute;
+    left: 142px; top: 128px;
+    width: 740px; height: 740px;
+    border-radius: 50%;
+    border: 2px solid rgba(94,234,212,.2);
+  }
+  .orbit::before, .orbit::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid transparent;
+  }
+  .orbit::before {
+    inset: -34px;
+    border-top-color: rgba(251,191,36,.5);
+    border-right-color: rgba(251,191,36,.16);
+    transform: rotate(-24deg);
+  }
+  .orbit::after {
+    inset: 34px;
+    border-bottom-color: rgba(94,234,212,.52);
+    border-left-color: rgba(94,234,212,.14);
+    transform: rotate(18deg);
+  }
+  .tick {
+    position: absolute;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #fbbf24;
+    box-shadow: 0 0 18px rgba(251,191,36,.9);
+  }
+  .tick.t1 { left: 482px; top: 96px; }
+  .tick.t2 { right: 116px; top: 486px; background: #5eead4; box-shadow: 0 0 18px rgba(94,234,212,.9); }
+  .tick.t3 { left: 202px; bottom: 190px; width: 6px; height: 6px; background: rgba(255,255,255,.8); box-shadow: 0 0 12px rgba(255,255,255,.7); }
+
+  .badge {
+    position: absolute;
+    left: 50%; top: 178px;
+    transform: translateX(-50%);
+    width: 360px; height: 360px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #b9f7e6 0%, #5eead4 36%, #2dd4bf 68%, #fbbf24 142%);
+    box-shadow:
+      0 34px 90px rgba(45,212,191,.32),
+      inset 0 2px 0 rgba(255,255,255,.55),
+      inset 0 -14px 34px rgba(6,42,38,.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 10px solid rgba(6, 30, 36, .3);
+  }
+  .badge::after {
+    content: "";
+    position: absolute;
+    inset: 26px;
+    border-radius: 50%;
+    border: 2px solid rgba(4,35,31,.16);
+  }
+  .mark {
+    font-family: "STSong", "SimSun", "Songti SC", serif;
+    font-size: 238px;
+    font-weight: 900;
+    line-height: 1;
+    color: #04231f;
+    transform: translateY(-6px);
+    text-shadow: 0 3px 0 rgba(255,255,255,.2);
+  }
+  .title {
+    position: absolute;
+    left: 0; right: 0; top: 606px;
+    text-align: center;
+    color: #eaf8ff;
+    font-size: 54px;
+    font-weight: 800;
+    letter-spacing: 14px;
+    text-indent: 14px;
+  }
+  .subtitle {
+    position: absolute;
+    left: 0; right: 0; top: 688px;
+    text-align: center;
+    color: rgba(154, 184, 203, .9);
+    font-size: 20px;
+    letter-spacing: 8px;
+    text-indent: 8px;
+  }
+  .rule {
+    position: absolute;
+    left: 50%; top: 752px;
+    transform: translateX(-50%);
+    width: 300px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(251,191,36,.55), transparent);
+  }
+  .meta {
+    position: absolute;
+    left: 0; right: 0; top: 786px;
+    display: flex;
+    justify-content: center;
+    gap: 34px;
+    color: rgba(232, 244, 255, .72);
+    font-size: 20px;
+    letter-spacing: 2px;
+  }
+  .meta b { color: #fbbf24; font-size: 26px; margin-right: 6px; }
+  .foot {
+    position: absolute;
+    left: 0; right: 0; bottom: 84px;
+    text-align: center;
+    color: rgba(107, 138, 158, .85);
+    font-size: 18px;
+    letter-spacing: 5px;
+  }
+  .corner {
+    position: absolute;
+    width: 54px; height: 54px;
+    border-color: rgba(94,234,212,.3);
+    border-style: solid;
+  }
+  .corner.c1 { left: 74px; top: 74px; border-width: 2px 0 0 2px; border-radius: 12px 0 0 0; }
+  .corner.c2 { right: 74px; top: 74px; border-width: 2px 2px 0 0; border-radius: 0 12px 0 0; }
+  .corner.c3 { left: 74px; bottom: 74px; border-width: 0 0 2px 2px; border-radius: 0 0 0 12px; }
+  .corner.c4 { right: 74px; bottom: 74px; border-width: 0 2px 2px 0; border-radius: 0 0 12px 0; }
+</style>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="glow"></div>
+  <div class="orbit"></div>
+  <span class="tick t1"></span>
+  <span class="tick t2"></span>
+  <span class="tick t3"></span>
+  <div class="badge"><div class="mark">奇</div></div>
+  <div class="title">青大奇遇记</div>
+  <div class="subtitle">QDU ADVENTURE</div>
+  <div class="rule"></div>
+  <div class="meta"><span><b>56</b>结局</span><span><b>14</b>专业</span><span><b>10</b>学期</span></div>
+  <div class="foot">从金家岭到毕业典礼</div>
+  <div class="corner c1"></div><div class="corner c2"></div>
+  <div class="corner c3"></div><div class="corner c4"></div>
+</body>
+</html>
