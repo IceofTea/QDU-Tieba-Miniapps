@@ -17,7 +17,7 @@
   var STATS = DATA.stats || {}
   var ENDING_TOTAL = Number(STATS.endings) || ENDINGS.length || 56
   var LEGEND_TOTAL = Number(STATS.legends) || 10
-  var VERSION = '1.1.0'
+  var VERSION = '1.1.1'
   var SHARE_IMG = 'https://iceoftea.github.io/QDU-Nav/adventure-icon.png'
 
   var K = {
