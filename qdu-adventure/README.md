@@ -3,6 +3,8 @@
 > 从金家岭到毕业典礼，把四年重开一遍。按月推进、真实生活费、助学贷款、奖学金与综测、14 个专业、完整版 57 + 经典版 12 共 69 个结局的校园文字冒险，独立于青大导航单独上架。
 >
 > 产物：`dist/QDU-Adventure-Tieba.html`（约 631 KB）
+>
+> 优化思路与待办池：`QDU-Nav/docs/adventure-optimization.md`（每轮迭代更新）；需求与红线见 `QDU-Nav/docs/adventure-requirements.md`。
 
 ---
 
