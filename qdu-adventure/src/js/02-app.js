@@ -17,7 +17,7 @@
   var STATS = DATA.stats || {}
   var ENDING_TOTAL = Number(STATS.endings) || ENDINGS.length || 56
   var LEGEND_TOTAL = Number(STATS.legends) || 10
-  var VERSION = '1.1.1'
+  var VERSION = '1.1.2'
   var SHARE_IMG = 'https://iceoftea.github.io/QDU-Nav/adventure-icon.png'
 
   var K = {
@@ -41,6 +41,8 @@
     cloudState: 'idle',
     cloudAt: 0,
     gameMounted: false,
+    fbCat: 'memory',
+    fbCtx: null,
     toastTimer: null
   }
 
@@ -478,6 +480,10 @@
       scheduleCloud(true)
       if (App.route === 'home' && !App.gameMounted) render()
     }
+    window.__QDU_ADV_FEEDBACK__ = function (ctx) {
+      openFeedback(ctx || {})
+      return true
+    }
     window.__QDU_ADV_SHARE__ = function (payload) {
       var title = (payload && payload.title) || '青大模拟器'
       var text = (payload && payload.text) || ''
@@ -656,6 +662,7 @@
           '<div class="hero-stat"><b>3</b><span>攀比榜单</span></div>' +
         '</div>' +
       '</section>' +
+      feedbackBanner() +
       (state && state.started ? '<div class="section">' + resumeCard(state) + '</div>' : '') +
       '<section class="section">' +
         '<div class="section-head"><h2>你的图鉴</h2><span>' + unlocked + ' / ' + ENDING_TOTAL + ' 个结局</span></div>' +
@@ -755,7 +762,10 @@
       html += '<p class="ending-desc">这个结局还没有走进你的四年。换一个专业、换一个年级，或者换一种选择，也许会遇见它。</p>'
     }
     html += '<div class="ending-hint">解锁线索：' + esc(e.hint || '继续游玩') + '</div>'
-    html += '<div class="modal-actions"><button class="a-btn primary" data-act="close-modal">知道了</button></div>'
+    html += '<div class="modal-actions">' +
+      '<button class="a-btn ghost" data-fb-ending="' + esc(id) + '" data-fb-ending-title="' + esc(e.title) + '">💡 提建议</button>' +
+      '<button class="a-btn primary" data-act="close-modal">知道了</button>' +
+      '</div>'
     openModal(html)
   }
 
@@ -860,6 +870,7 @@
       '</div>' +
       '<div class="setting-group">' +
         '<div class="setting-row" data-act="toggle-theme"><div class="setting-icon">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</div><div class="setting-main"><b>深色模式</b><span>当前：' + (currentTheme() === 'dark' ? '深色' : '浅色') + ' · 点击切换</span></div><span class="setting-arrow">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</span></div>' +
+        '<div class="setting-row" data-act="open-feedback"><div class="setting-icon">💡</div><div class="setting-main"><b>提建议 / 特色事件</b><span>Bug、点子、青大回忆，都欢迎</span></div><span class="setting-arrow">›</span></div>' +
         '<div class="setting-row" data-act="share-app"><div class="setting-icon">📤</div><div class="setting-main"><b>分享小应用</b><span>把 56 个结局丢给同学</span></div><span class="setting-arrow">›</span></div>' +
         '<div class="setting-row" data-act="export-save"><div class="setting-icon">📦</div><div class="setting-main"><b>导出存档</b><span>复制 JSON，换设备或备份</span></div><span class="setting-arrow">›</span></div>' +
         '<div class="setting-row" data-act="import-save"><div class="setting-icon">📥</div><div class="setting-main"><b>导入存档</b><span>粘贴之前导出的 JSON</span></div><span class="setting-arrow">›</span></div>' +
@@ -921,6 +932,147 @@
     render()
     toast('存档已导入')
   }
+  /* ---------- 提建议 ---------- */
+  var FB_CATS = [
+    { id: 'bug', label: '🐞 Bug 反馈', short: 'Bug 反馈', ph: '哪里卡住了、算错了、文案不对？把专业 / 年级 / 月份一起写上，定位更快。' },
+    { id: 'idea', label: '💡 想法点子', short: '想法点子', ph: '想要的新玩法、新专业、新结局，或者某个系统可以更好？' },
+    { id: 'memory', label: '🏫 青大特色事件', short: '青大特色事件', ph: '只有你知道的青大回忆：食堂隐藏吃法、某栋楼的传说、老师的口头禅、社团名场面……' },
+    { id: 'other', label: '✨ 其他', short: '其他', ph: '想说的都可以写在这里。' }
+  ]
+  var FB_DRAFT = 'qdu_adv_feedback_draft_v1'
+
+  function fbCat(id) {
+    for (var i = 0; i < FB_CATS.length; i++) if (FB_CATS[i].id === id) return FB_CATS[i]
+    return FB_CATS[1]
+  }
+
+  function feedbackBanner() {
+    return '<section class="section">' +
+      '<button class="feedback-banner" data-act="open-feedback">' +
+        '<span class="fb-ico">💡</span>' +
+        '<span class="fb-main"><b>提建议 · 把你的青大记忆写进游戏</b>' +
+        '<span>Bug、点子、食堂传说、某栋楼的故事，都收</span></span>' +
+        '<span class="fb-arrow">›</span>' +
+      '</button>' +
+    '</section>'
+  }
+
+  function feedbackHtml(ctx) {
+    var cat = fbCat(App.fbCat)
+    var cats = FB_CATS.map(function (c) {
+      return '<button class="fb-cat ' + (c.id === cat.id ? 'on' : '') + '" data-fb-cat="' + c.id + '">' + c.label + '</button>'
+    }).join('')
+    var context = ctx && ctx.endingTitle
+      ? '<div class="fb-context">关联结局：<b>' + esc(ctx.endingTitle) + '</b>。可以聊这个结局，也可以提任何新想法。</div>'
+      : '<div class="fb-context">你的建议会进入开发者的收集箱，定期整理进版本。</div>'
+    var draft = readJson(FB_DRAFT, null)
+    var fresh = draft && draft.text && Date.now() - Number(draft.at || 0) < 7 * 86400000
+    var text = fresh ? draft.text : ''
+    var contact = fresh && draft.contact ? draft.contact : ''
+    var anon = !!(fresh && draft.anon)
+    return '<div class="fb-head"><div class="fb-head-ico">💡</div><div><h3>给青大模拟器提个建议</h3>' +
+      '<span>Bug / 点子 / 特色事件都欢迎</span></div></div>' +
+      '<div class="fb-cats">' + cats + '</div>' +
+      context +
+      '<textarea class="modal-textarea fb-text" id="fb-text" maxlength="600" placeholder="' + esc(cat.ph) + '">' + esc(text) + '</textarea>' +
+      '<div class="fb-count"><span id="fb-count">' + text.length + '</span> / 600</div>' +
+      '<input class="fb-input" id="fb-contact" maxlength="60" placeholder="联系方式（选填，QQ / 贴吧 ID，方便回访）" value="' + esc(contact) + '">' +
+      '<label class="fb-anon"><input type="checkbox" id="fb-anon"' + (anon ? ' checked' : '') + '> 匿名提交（不显示贴吧昵称）</label>' +
+      '<div class="modal-note">提交后会进入青大模拟器的建议池；特别好的特色事件会写进后续版本，并在更新日志里致谢。</div>' +
+      '<div class="modal-actions">' +
+        '<button class="a-btn ghost" data-act="close-modal">取消</button>' +
+        '<button class="a-btn primary" data-act="submit-feedback">提交建议</button>' +
+      '</div>'
+  }
+
+  function openFeedback(ctx) {
+    App.fbCtx = ctx || {}
+    var draft = readJson(FB_DRAFT, null)
+    var fresh = draft && draft.text && Date.now() - Number(draft.at || 0) < 7 * 86400000
+    App.fbCat = fresh && draft.cat ? draft.cat : (ctx && ctx.source === 'ending' ? 'idea' : 'memory')
+    openModal(feedbackHtml(App.fbCtx))
+    var ta = $('#fb-text')
+    if (ta) {
+      ta.addEventListener('input', function () {
+        var n = $('#fb-count')
+        if (n) n.textContent = String(ta.value.length)
+      })
+    }
+  }
+
+  function saveFeedbackDraft() {
+    var ta = $('#fb-text')
+    if (!ta) return
+    var contact = $('#fb-contact')
+    var anon = $('#fb-anon')
+    writeJson(FB_DRAFT, {
+      text: ta.value.slice(0, 600),
+      contact: contact ? contact.value.slice(0, 60) : '',
+      anon: !!(anon && anon.checked),
+      cat: App.fbCat,
+      at: Date.now()
+    })
+  }
+
+  async function submitFeedback() {
+    var ta = $('#fb-text')
+    if (!ta) return
+    var text = String(ta.value || '').trim()
+    if (text.length < 6) { toast('再多写几个字吧'); ta.focus(); return }
+    var btn = document.querySelector('[data-act="submit-feedback"]')
+    if (btn) { btn.disabled = true; btn.textContent = '提交中…' }
+    var contactEl = $('#fb-contact')
+    var anonEl = $('#fb-anon')
+    var anonymous = !!(anonEl && anonEl.checked)
+    var cat = fbCat(App.fbCat)
+    var ctx = App.fbCtx || {}
+    var body = {
+      title: '【' + cat.short + '】' + text.slice(0, 24),
+      content: JSON.stringify({
+        game: 'qdu-adventure',
+        type: cat.id,
+        text: text.slice(0, 600),
+        contact: contactEl ? contactEl.value.trim().slice(0, 60) : '',
+        endingId: ctx.endingId || '',
+        endingTitle: ctx.endingTitle || '',
+        source: ctx.source || 'home',
+        version: VERSION
+      }),
+      tag: 'nav-adventure-feedback',
+      ptype: 'adventure-feedback',
+      author: anonymous ? '匿名同学' : String(TB.nick() || '匿名同学').slice(0, 24),
+      anonymous: anonymous,
+      resource: { game: 'qdu-adventure', type: cat.id }
+    }
+    var rows = await sbFetch('wall_posts', { method: 'POST', body: body, timeout: 15000 })
+    if (rows) {
+      removeKey(FB_DRAFT)
+      TB.haptic()
+      openModal('<div class="fb-done"><div class="fb-done-ico">🎉</div><h3>收到了，谢谢你</h3>' +
+        '<p>你的「' + esc(cat.short) + '」已经进入建议池。' +
+        (cat.id === 'memory' ? '如果被写进后续版本，你会在更新日志里看到它。' : '开发者会定期整理，修 Bug、排优先级。') +
+        '</p></div><div class="modal-actions"><button class="a-btn primary" data-act="close-modal">好</button></div>')
+      return
+    }
+    saveFeedbackDraft()
+    if (btn) { btn.disabled = false; btn.textContent = '提交建议' }
+    openModal('<div class="fb-done"><div class="fb-done-ico">📮</div><h3>这次没提交上</h3>' +
+      '<p>内容已经留在本机。可以复制后去贴吧发帖，或者稍后再试。</p></div>' +
+      '<div class="modal-actions">' +
+        '<button class="a-btn ghost" data-act="close-modal">关闭</button>' +
+        '<button class="a-btn primary" data-act="copy-feedback">复制内容</button>' +
+      '</div>')
+  }
+
+  function copyFeedback() {
+    var draft = readJson(FB_DRAFT, null)
+    var text = draft && draft.text ? draft.text : ''
+    if (!text) { toast('没有可复制的内容'); return }
+    copyText(text).then(function (ok) {
+      toast(ok ? '已复制，去贴吧发帖吧' : '复制失败，请手动选择')
+    })
+  }
+
   function openAbout() {
     openModal(
       '<h3>青大模拟器</h3>' +
@@ -991,6 +1143,9 @@
       case 'cloud-push': pushCloud(true); break
       case 'cloud-pull': pullCloud(true).then(function (ok) { if (ok) render() }); break
       case 'share-app': shareApp(); break
+      case 'open-feedback': openFeedback({ source: 'home' }); break
+      case 'submit-feedback': submitFeedback(); break
+      case 'copy-feedback': copyFeedback(); break
       case 'toggle-theme': toggleTheme(); break
       case 'export-save': openExport(); break
       case 'import-save': openImport(); break
@@ -1027,6 +1182,25 @@
       if (rankTab) {
         App.rankTab = rankTab.getAttribute('data-tab-id')
         render()
+        return
+      }
+      var fbEnding = e.target.closest('[data-fb-ending]')
+      if (fbEnding) {
+        openFeedback({
+          source: 'ending',
+          endingId: fbEnding.getAttribute('data-fb-ending'),
+          endingTitle: fbEnding.getAttribute('data-fb-ending-title')
+        })
+        return
+      }
+      var fbCatBtn = e.target.closest('[data-fb-cat]')
+      if (fbCatBtn) {
+        App.fbCat = fbCatBtn.getAttribute('data-fb-cat') || 'idea'
+        document.querySelectorAll('[data-fb-cat]').forEach(function (el) {
+          el.classList.toggle('on', el === fbCatBtn)
+        })
+        var fbTa = $('#fb-text')
+        if (fbTa) fbTa.placeholder = fbCat(App.fbCat).ph
         return
       }
       var ending = e.target.closest('[data-ending]')

@@ -916,6 +916,85 @@ body.playing #tabbar { display: none; }
 }
 .modal-note { color: var(--muted); font-size: 10px; line-height: 1.7; margin-top: 8px; }
 
+/* ---------- 提建议 ---------- */
+.feedback-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 15px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(245, 158, 11, 0.34);
+  background:
+    radial-gradient(120% 150% at 0% 0%, rgba(245, 158, 11, 0.18), transparent 55%),
+    linear-gradient(120deg, rgba(27, 102, 201, 0.1), var(--card));
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(27, 102, 201, 0.1);
+}
+.feedback-banner:active { transform: scale(0.985); }
+.fb-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  background: linear-gradient(140deg, var(--gold-2), var(--gold));
+  color: #fff;
+  flex: 0 0 auto;
+}
+.fb-main { flex: 1; min-width: 0; }
+.fb-main b { display: block; font-size: 13px; letter-spacing: 0.2px; }
+.fb-main span { display: block; margin-top: 3px; color: var(--sub); font-size: 10px; line-height: 1.5; }
+.fb-arrow { color: var(--gold); font-size: 20px; flex: 0 0 auto; }
+.fb-head { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.fb-head-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: rgba(245, 158, 11, 0.16);
+  flex: 0 0 auto;
+}
+.fb-head h3 { margin: 0; }
+.fb-head span { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+.fb-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 9px; }
+.fb-cat {
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card-strong);
+  color: var(--sub);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.fb-cat.on { border-color: var(--mint); color: var(--mint); background: rgba(27, 102, 201, 0.1); font-weight: 700; }
+.fb-context { color: var(--sub); font-size: 10px; line-height: 1.6; margin-bottom: 8px; }
+.fb-context b { color: var(--text); }
+.fb-text { min-height: 120px; }
+.fb-count { text-align: right; color: var(--muted); font-size: 9px; margin: 2px 2px 8px; }
+.fb-input {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card-strong);
+  color: var(--text);
+  font-size: 11px;
+  font-family: inherit;
+}
+.fb-anon { display: flex; align-items: center; gap: 7px; color: var(--sub); font-size: 10px; margin-top: 8px; }
+.fb-anon input { accent-color: var(--mint); }
+.fb-done { text-align: center; padding: 6px 0 2px; }
+.fb-done-ico { font-size: 38px; margin-bottom: 6px; }
+.fb-done h3 { margin: 0; }
+.fb-done p { margin: 6px 0 0; color: var(--sub); font-size: 12px; line-height: 1.8; }
+
 /* ---------- 空态 / 骨架 ---------- */
 .skeleton {
   border-radius: 12px;
@@ -943,7 +1022,7 @@ body:not(.dark) .hero-stat:nth-child(2) b { color: #fde68a; }
 body:not(.dark) .hero-stat:nth-child(3) b { color: #ddd6fe; }
 body:not(.dark) .hero-stat span { color: rgba(255, 255, 255, 0.7); }
 body:not(.dark) .a-btn { color: var(--text); background: #eef4ff; }
-body:not(.dark) .a-btn.primary { color: #ffffff; }
+body:not(.dark) .a-btn.primary { color: #ffffff; background: linear-gradient(135deg, #1b66c9, #3b82f6); }
 body:not(.dark) .a-btn.ghost { color: var(--text); border-color: var(--line); background: #f5f8ff; }
 body:not(.dark) .rank-tab.active,
 body:not(.dark) .chip.active {
@@ -989,6 +1068,8 @@ body.dark #game-view { background: #071426; }
   .hero h1 { font-size: 27px; }
   .hero-actions { flex-direction: column; }
   .a-btn.primary, .a-btn.ghost { flex: none; width: 100%; }
+  .modal-actions { flex-direction: column; }
+  .modal-actions .a-btn { width: 100%; }
   .feature-grid { gap: 7px; }
   .ending-grid { gap: 7px; }
   .me-stats { grid-template-columns: repeat(2, 1fr); }
