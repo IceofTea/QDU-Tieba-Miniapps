@@ -35,9 +35,190 @@ function gameBestLine(id, label) {
   return b ? '<span class="tag">' + esc(label || '最高') + ' ' + fmtNum(b) + '</span>' : '<span class="tag">还没玩过</span>';
 }
 
+/* ---------- 青大奇遇记 · 完整版（贴吧宿主桥） ---------- */
+const ADV_STATE_KEY = 'qdu_adv_detail_v1';
+const ADV_META_KEY = 'qdu_adv_detail_meta_v1';
+let advCloudTimer = null;
+let advPulledOnce = false;
+
+function advReadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+
+function advWriteJson(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* noop */ }
+}
+
+function advBytes(text) {
+  try { return new TextEncoder().encode(text).length; } catch { return String(text || '').length * 2; }
+}
+
+function advCloudSync(force) {
+  if (!TB.isInApp || !TB.userId() || !TB.has('saveUserData')) return;
+  clearTimeout(advCloudTimer);
+  advCloudTimer = setTimeout(async () => {
+    const state = advReadJson(ADV_STATE_KEY, null);
+    if (!state) return;
+    const meta = advReadJson(ADV_META_KEY, null) || {};
+    const payload = { v: 1, at: Date.now(), state, meta };
+    let content = JSON.stringify(payload);
+    if (advBytes(content) > 55000) {
+      payload.state = Object.assign({}, state, {
+        log: (state.log || []).slice(-12),
+        seen: (state.seen || []).slice(-60),
+        queue: (state.queue || []).slice(0, 8)
+      });
+      content = JSON.stringify(payload);
+    }
+    if (advBytes(content) > 56000) return;
+    try {
+      await TB.callAsync('saveUserData', {
+        user_id: TB.userId(),
+        keyword: 'nav_adventure',
+        content,
+        record_date: '2000-01-01'
+      });
+      State.data.adventureFullSync = Date.now();
+      State.save();
+    } catch { /* 云端失败时本机进度仍然保留 */ }
+  }, force ? 400 : 4500);
+}
+
+async function advCloudPull() {
+  if (!TB.isInApp || !TB.has('queryUserData') || !TB.userId()) return false;
+  try {
+    const res = await TB.callAsync('queryUserData', { user_id: TB.userId(), keyword: 'nav_adventure', rn: 3 });
+    const list = (res && res.list) || [];
+    for (const item of list) {
+      try {
+        const remote = JSON.parse(item.content || '{}');
+        if (!remote || !remote.v) continue;
+        const localMeta = advReadJson(ADV_META_KEY, null) || {};
+        const endings = Array.from(new Set([].concat(localMeta.endings || [], (remote.meta && remote.meta.endings) || [])));
+        const legends = Array.from(new Set([].concat(localMeta.legends || [], (remote.meta && remote.meta.legends) || [])));
+        if (endings.length || legends.length) {
+          advWriteJson(ADV_META_KEY, {
+            endings,
+            legends,
+            runs: Math.max(Number(localMeta.runs) || 0, Number(remote.meta && remote.meta.runs) || 0)
+          });
+        }
+        if (!advReadJson(ADV_STATE_KEY, null) && remote.state) advWriteJson(ADV_STATE_KEY, remote.state);
+        return true;
+      } catch { /* 单条损坏不影响继续 */ }
+    }
+  } catch { /* 静默降级 */ }
+  return false;
+}
+
+function advSetupBridge() {
+  window.__QDU_ADV_HOOK__ = function (type, p) {
+    if (!p) return;
+    if (type === 'save') { advCloudSync(false); return; }
+    if (type !== 'ending') return;
+    const endings = Array.from(new Set(p.endings || []));
+    const legends = Array.from(new Set(p.legends || []));
+    const endingTotal = Number(p.endingTotal) || 56;
+    const legendTotal = Number(p.legendTotal) || 10;
+    const completion = Math.round(((endings.length + legends.length * 0.5) /
+      Math.max(1, endingTotal + legendTotal * 0.5)) * 100);
+    const money = Math.max(0, Math.round(Number(p.money) || 0));
+    if (!p.modUsed) {
+      setGameBest('adventure', endings.length);
+      setGameBest('adventure-endings', endings.length);
+      setGameBest('adventure-money', money);
+      setGameBest('adventure-complete', completion);
+    }
+    State.data.adventureFull = {
+      at: Date.now(),
+      endingId: p.endingId || '',
+      endingTitle: p.endingTitle || '',
+      endings: endings.length,
+      legends: legends.length,
+      money,
+      completion,
+      modUsed: !!p.modUsed
+    };
+    State.save();
+    if (!p.modUsed) {
+      const msg = '结局 ' + endings.length + '/' + endingTotal + ' · 生活费 ' + money + ' · 完成度 ' + completion + '%';
+      try { GameScore.submit('adventure-endings', endings.length, msg); } catch { /* noop */ }
+      try { GameScore.submit('adventure-money', Math.max(1, money), msg); } catch { /* noop */ }
+      try { GameScore.submit('adventure-complete', Math.max(1, completion), msg); } catch { /* noop */ }
+    }
+    advCloudSync(true);
+  };
+  window.__QDU_ADV_SHARE__ = function (payload) {
+    const title = (payload && payload.title) || '青大奇遇记 · 完整版';
+    const text = (payload && payload.text) || '';
+    if (TB.has('share')) {
+      TB.share({
+        title,
+        desc: text.slice(0, 220),
+        img: 'https://iceoftea.github.io/QDU-Nav/logo.png',
+        url_query: { target_page: 'games' }
+      });
+      return true;
+    }
+    copyText(text);
+    toast('已复制结局文案，去贴吧分享吧');
+    return true;
+  };
+  if (!window.__qduAdvWatch) {
+    window.__qduAdvWatch = true;
+    window.addEventListener('hashchange', () => {
+      if (!location.hash.startsWith('#/games/adventure') && window.QDUAdventureFull) {
+        try { window.QDUAdventureFull.unmount(); } catch { /* noop */ }
+        window.__QDU_ADV_HOOK__ = null;
+        window.__QDU_ADV_SHARE__ = null;
+      }
+    });
+  }
+}
+
+function advFullPage() {
+  return '<div class="qdu-adv-host" id="qdu-adv-host">' +
+    '<div class="adv-boot"><i></i><b>正在铺开四年时间线…</b>' +
+    '<span>完整版 · 14 专业 · 50+ 结局 · 首屏加载需要一点时间</span></div>' +
+  '</div>';
+}
+
+function advFullAfter() {
+  const host = document.getElementById('qdu-adv-host');
+  if (!host) return;
+  if (!window.QDUAdventureFull) {
+    host.innerHTML = '<div class="adv-boot"><b>完整版加载失败</b><span>请退出重进，或更新到最新版本</span></div>';
+    return;
+  }
+  advSetupBridge();
+  const start = () => {
+    try {
+      window.QDUAdventureFull.mount(host, {
+        backLabel: '返回游戏角',
+        onBack: function () { Router.go('#/games'); }
+      });
+    } catch (e) {
+      console.error('[adventure] mount failed', e);
+      host.innerHTML = '<div class="adv-boot"><b>完整版启动失败</b><span>请返回重试</span></div>';
+    }
+  };
+  if (!advPulledOnce) {
+    advPulledOnce = true;
+    Promise.race([
+      advCloudPull(),
+      new Promise((resolve) => setTimeout(resolve, 2500))
+    ]).finally(start);
+  } else {
+    start();
+  }
+}
+
 Pages.games = function (route) {
   const sub = route.args[0] || '';
-  if (sub === 'adventure') return advPage();
+  if (sub === 'adventure') return advFullPage();
   if (sub === 'leader') return leaderPage();
   if (sub === 'guess') return guessPage();
   if (sub === '2048') return game2048Page();
@@ -48,7 +229,7 @@ Pages.games = function (route) {
 
 Pages.games.after = function (route) {
   const sub = route.args[0] || '';
-  if (sub === 'adventure') return advAfter();
+  if (sub === 'adventure') return advFullAfter();
   if (sub === 'leader') return leaderAfter();
   if (sub === 'guess') return guessAfter();
   if (sub === '2048') return game2048After();
@@ -59,7 +240,7 @@ Pages.games.after = function (route) {
 
 /* ---------- 游戏中心 ---------- */
 const GAME_LIST = [
-  { id: 'adventure', name: '青大奇遇记', emoji: '🧭', cls: 'g-adventure', desc: '从金家岭到浮山，四年大学生活由你选择', tag: '文字冒险', best: '结局' },
+  { id: 'adventure', name: '青大奇遇记', emoji: '🧭', cls: 'g-adventure', desc: '完整版：14 专业、临床五年制、贴吧线、50+ 结局与雷达结算', tag: '完整版', best: '结局' },
   { id: 'leader', name: '校领导测试', emoji: '🎓', cls: 'g-leader', desc: '35 道管理场景题，测你像哪位青大校领导', tag: '人格测试', best: '匹配度' },
   { id: 'guess', name: '猜楼挑战', emoji: '🏛️', cls: 'g-guess', desc: '每天一个青大地标，6 次机会猜出它', tag: '每日一题', best: '连胜' },
   { id: '2048', name: '青大 2048', emoji: '🔢', cls: 'g-2048', desc: '合成剑湖、慧湖、水上餐厅，直到校徽', tag: '益智', best: '最高分' },
@@ -1168,20 +1349,33 @@ const GAME_RANK_TABS = [
   { id: 'campus2048', n: '2048', unit: '分' },
   { id: 'leaderTest', n: '校领导', unit: '%' },
   { id: 'guessBuilding', n: '猜楼', unit: '分' },
-  { id: 'adventure', n: '奇遇记', unit: '结局' }
+  { id: 'adventure-endings', n: '奇遇', unit: '结局' }
 ];
+const GAME_RANK_ADV_TABS = [
+  { id: 'adventure-endings', n: '结局图鉴', unit: '个' },
+  { id: 'adventure-money', n: '生活费结余', unit: '元' },
+  { id: 'adventure-complete', n: '完成度', unit: '%' }
+];
+function gameRankTabOf(id) {
+  return GAME_RANK_ADV_TABS.find((x) => x.id === id) ||
+    GAME_RANK_TABS.find((x) => x.id === id) ||
+    GAME_RANK_TABS[0];
+}
 let GAME_RANK_TAB = 'campus2048';
 let GAME_RANK_DATA = null;
 let GAME_RANK_BUSY = false;
 
 function gameRankPage() {
-  const tab = GAME_RANK_TABS.find((x) => x.id === GAME_RANK_TAB) || GAME_RANK_TABS[0];
+  const tab = gameRankTabOf(GAME_RANK_TAB);
+  const isAdv = tab.id.indexOf('adventure') === 0;
   const rows = GAME_RANK_DATA || [];
   const mine = gameBest(tab.id);
   return gameTop('游戏榜', '和同学比比谁更会玩') +
     '<div class="page" style="padding-top:4px">' +
       '<div class="seg">' + GAME_RANK_TABS.map((t) =>
-        '<button class="' + (t.id === GAME_RANK_TAB ? 'active' : '') + '" data-grank-tab="' + t.id + '">' + t.n + '</button>').join('') + '</div>' +
+        '<button class="' + (t.id === GAME_RANK_TAB || (t.id === 'adventure-endings' && isAdv) ? 'active' : '') + '" data-grank-tab="' + t.id + '">' + t.n + '</button>').join('') + '</div>' +
+      (isAdv ? '<div class="seg" style="margin-top:-6px">' + GAME_RANK_ADV_TABS.map((t) =>
+        '<button class="' + (t.id === GAME_RANK_TAB ? 'active' : '') + '" data-grank-tab="' + t.id + '">' + t.n + '</button>').join('') + '</div>' : '') +
       '<div class="card" style="margin-top:10px;background:linear-gradient(140deg,#1e3a8a,#1b66c9);color:#fff;border:0">' +
         '<div class="row"><div><div class="tiny" style="opacity:.7;letter-spacing:.14em">MY BEST</div>' +
         '<div style="font-size:20px;font-weight:800;margin-top:3px">' + esc(tab.n) + ' · 我的最高</div></div>' +
@@ -1204,7 +1398,7 @@ function gameRankPage() {
       '<div class="card card-flat" style="margin-top:12px"><div class="tiny muted" style="line-height:1.8">' +
         '· 榜单来自 QDU 公共社区，端内端外都能查看<br>' +
         '· 每个游戏只记录你的最好成绩<br>' +
-        '· 2048 分数、校领导匹配度、猜楼剩余次数、奇遇记结局数' +
+        '· 2048 分数、校领导匹配度、猜楼剩余次数；奇遇记分结局图鉴 / 生活费结余 / 完成度三榜' +
       '</div></div>' +
     '</div>';
 }
