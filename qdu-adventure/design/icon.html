@@ -7,7 +7,7 @@
   html, body { margin: 0; width: 1024px; height: 1024px; overflow: hidden; }
   body {
     background:
-      radial-gradient(120% 100% at 50% 20%, #17485c 0%, #0a1d2b 52%, #060f17 100%);
+      radial-gradient(120% 100% at 50% 20%, #123a6b 0%, #081a33 52%, #050f1e 100%);
     font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
     position: relative;
   }
@@ -16,7 +16,7 @@
     background-image:
       radial-gradient(2px 2px at 18% 22%, rgba(255,255,255,.8), transparent 60%),
       radial-gradient(1.6px 1.6px at 78% 16%, rgba(251,191,36,.9), transparent 60%),
-      radial-gradient(1.6px 1.6px at 86% 62%, rgba(94,234,212,.85), transparent 60%),
+      radial-gradient(1.6px 1.6px at 86% 62%, rgba(96,165,250,.85), transparent 60%),
       radial-gradient(1.4px 1.4px at 14% 70%, rgba(255,255,255,.6), transparent 60%),
       radial-gradient(1.4px 1.4px at 66% 84%, rgba(255,255,255,.5), transparent 60%),
       radial-gradient(1.2px 1.2px at 38% 10%, rgba(255,255,255,.45), transparent 60%),
@@ -27,7 +27,7 @@
     width: 760px; height: 760px;
     left: 132px; top: 118px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(45,212,191,.22) 0%, rgba(45,212,191,.06) 44%, transparent 68%);
+    background: radial-gradient(circle, rgba(59,130,246,.22) 0%, rgba(59,130,246,.06) 44%, transparent 68%);
     filter: blur(2px);
   }
   .orbit {
@@ -35,7 +35,7 @@
     left: 142px; top: 128px;
     width: 740px; height: 740px;
     border-radius: 50%;
-    border: 2px solid rgba(94,234,212,.2);
+    border: 2px solid rgba(96,165,250,.2);
   }
   .orbit::before, .orbit::after {
     content: "";
@@ -51,8 +51,8 @@
   }
   .orbit::after {
     inset: 34px;
-    border-bottom-color: rgba(94,234,212,.52);
-    border-left-color: rgba(94,234,212,.14);
+    border-bottom-color: rgba(96,165,250,.52);
+    border-left-color: rgba(96,165,250,.14);
     transform: rotate(18deg);
   }
   .tick {
@@ -63,7 +63,7 @@
     box-shadow: 0 0 18px rgba(251,191,36,.9);
   }
   .tick.t1 { left: 482px; top: 96px; }
-  .tick.t2 { right: 116px; top: 486px; background: #5eead4; box-shadow: 0 0 18px rgba(94,234,212,.9); }
+  .tick.t2 { right: 116px; top: 486px; background: #60a5fa; box-shadow: 0 0 18px rgba(96,165,250,.9); }
   .tick.t3 { left: 202px; bottom: 190px; width: 6px; height: 6px; background: rgba(255,255,255,.8); box-shadow: 0 0 12px rgba(255,255,255,.7); }
 
   .badge {
@@ -72,31 +72,31 @@
     transform: translateX(-50%);
     width: 360px; height: 360px;
     border-radius: 50%;
-    background: linear-gradient(145deg, #b9f7e6 0%, #5eead4 36%, #2dd4bf 68%, #fbbf24 142%);
+    background: linear-gradient(145deg, #bfdbfe 0%, #60a5fa 36%, #3b82f6 68%, #fbbf24 142%);
     box-shadow:
-      0 34px 90px rgba(45,212,191,.32),
+      0 34px 90px rgba(59,130,246,.32),
       inset 0 2px 0 rgba(255,255,255,.55),
-      inset 0 -14px 34px rgba(6,42,38,.2);
+      inset 0 -14px 34px rgba(7,20,38,.2);
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 10px solid rgba(6, 30, 36, .3);
+    border: 10px solid rgba(7, 20, 38, .3);
   }
   .badge::after {
     content: "";
     position: absolute;
     inset: 26px;
     border-radius: 50%;
-    border: 2px solid rgba(4,35,31,.16);
+    border: 2px solid rgba(7,20,38,.16);
   }
   .mark {
     font-family: "STSong", "SimSun", "Songti SC", serif;
     font-size: 238px;
     font-weight: 900;
     line-height: 1;
-    color: #04231f;
+    color: #f8fbff;
     transform: translateY(-6px);
-    text-shadow: 0 3px 0 rgba(255,255,255,.2);
+    text-shadow: 0 4px 12px rgba(3, 15, 35, .42);
   }
   .title {
     position: absolute;
@@ -146,7 +146,7 @@
   .corner {
     position: absolute;
     width: 54px; height: 54px;
-    border-color: rgba(94,234,212,.3);
+    border-color: rgba(96,165,250,.3);
     border-style: solid;
   }
   .corner.c1 { left: 74px; top: 74px; border-width: 2px 0 0 2px; border-radius: 12px 0 0 0; }
@@ -162,9 +162,9 @@
   <span class="tick t1"></span>
   <span class="tick t2"></span>
   <span class="tick t3"></span>
-  <div class="badge"><div class="mark">奇</div></div>
-  <div class="title">青大奇遇记</div>
-  <div class="subtitle">QDU ADVENTURE</div>
+  <div class="badge"><div class="mark">青</div></div>
+  <div class="title">青大模拟器</div>
+  <div class="subtitle">QDU SIMULATOR</div>
   <div class="rule"></div>
   <div class="meta"><span><b>56</b>结局</span><span><b>14</b>专业</span><span><b>10</b>学期</span></div>
   <div class="foot">从金家岭到毕业典礼</div>

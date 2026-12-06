@@ -562,7 +562,7 @@ async function main() {
   }
   if (arg === 'all' || arg === 'adventure') {
     jobs.push({
-      name: '青大奇遇记',
+      name: '青大模拟器',
       dir: path.join(ROOT, 'qdu-adventure'),
       outFile: 'QDU-Adventure-Tieba.html',
       prepare: prepareAdventureData,

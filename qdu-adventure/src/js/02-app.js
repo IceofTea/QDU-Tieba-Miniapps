@@ -1,5 +1,5 @@
 /* ============================================================
-   青大奇遇记 · 独立贴吧小应用宿主
+   青大模拟器 · 独立贴吧小应用宿主
    ------------------------------------------------------------
    - 首页 / 图鉴 / 榜单 / 我的 / 游戏全屏
    - 贴吧 SDK：昵称、云同步、分享、原生榜单
@@ -17,7 +17,7 @@
   var STATS = DATA.stats || {}
   var ENDING_TOTAL = Number(STATS.endings) || ENDINGS.length || 56
   var LEGEND_TOTAL = Number(STATS.legends) || 10
-  var VERSION = '1.0.0'
+  var VERSION = '1.1.0'
   var SHARE_IMG = 'https://iceoftea.github.io/QDU-Nav/adventure-icon.png'
 
   var K = {
@@ -25,7 +25,8 @@
     meta: 'qdu_adv_detail_meta_v1',
     best: 'qdu_adv_app_best_v1',
     cloud: 'qdu_adv_app_cloud_v1',
-    error: 'qdu_adv_app_error_v1'
+    error: 'qdu_adv_app_error_v1',
+    theme: 'qdu_adv_theme'
   }
 
   var SB_URL = 'https://ixbodzfubgluzjrqawuw.supabase.co'
@@ -68,6 +69,23 @@
     try { localStorage.setItem(key, JSON.stringify(val)); return true } catch (e) { return false }
   }
   function removeKey(key) { try { localStorage.removeItem(key) } catch (e) { /* noop */ } }
+  function currentTheme() { return document.body.classList.contains('dark') ? 'dark' : 'light' }
+  function applyTheme(theme) {
+    var dark = theme === 'dark'
+    document.body.classList.toggle('dark', dark)
+    var meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute('content', dark ? '#071426' : '#0b3a75')
+    try { localStorage.setItem(K.theme, dark ? 'dark' : 'light') } catch (e) { /* noop */ }
+  }
+  function initTheme() {
+    var saved = 'light'
+    try { saved = localStorage.getItem(K.theme) === 'dark' ? 'dark' : 'light' } catch (e) { /* noop */ }
+    applyTheme(saved)
+  }
+  function toggleTheme() {
+    applyTheme(currentTheme() === 'dark' ? 'light' : 'dark')
+    if (App.route !== 'game') render()
+  }
   function utf8Bytes(text) {
     try { return new TextEncoder().encode(text).length } catch (e) { return String(text || '').length * 2 }
   }
@@ -315,7 +333,7 @@
     var score = Math.min(999999, completion * 1000 + endings * 100 + Math.min(9999, money))
     TB.callAsync('addRankRecord', {
       score: Math.max(1, Math.round(score)),
-      user_msg: '奇遇记 · 结局 ' + endings + '/' + ENDING_TOTAL + ' · 结余 ' + money
+      user_msg: '青大模拟器 · 结局 ' + endings + '/' + ENDING_TOTAL + ' · 结余 ' + money
     }).catch(function () { /* 榜单未开启时静默 */ })
   }
 
@@ -461,7 +479,7 @@
       if (App.route === 'home' && !App.gameMounted) render()
     }
     window.__QDU_ADV_SHARE__ = function (payload) {
-      var title = (payload && payload.title) || '青大奇遇记 · 完整版'
+      var title = (payload && payload.title) || '青大模拟器'
       var text = (payload && payload.text) || ''
       TB.share({
         title: title,
@@ -541,9 +559,10 @@
   /* ---------- 页面：品牌 / 导航 ---------- */
   function brandRow() {
     return '<div class="brand-row">' +
-      '<div class="brand-logo">奇</div>' +
-      '<div class="brand-main"><b>青大奇遇记</b><span>完整版 · 从金家岭到毕业典礼</span></div>' +
+      '<div class="brand-logo">青</div>' +
+      '<div class="brand-main"><b>青大模拟器</b><span>从金家岭到毕业典礼</span></div>' +
       '<div class="brand-spacer"></div>' +
+      '<button class="theme-btn" data-act="toggle-theme" aria-label="切换深浅色" title="切换深浅色">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</button>' +
       '<span class="brand-chip">' + ENDING_TOTAL + ' 结局</span>' +
       '</div>'
   }
@@ -593,7 +612,7 @@
     return '<div class="ring-wrap">' +
       '<svg viewBox="0 0 80 80">' +
       '<defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0%" stop-color="#5eead4"/><stop offset="100%" stop-color="#fbbf24"/>' +
+      '<stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#fbbf24"/>' +
       '</linearGradient></defs>' +
       '<circle class="ring-bg" cx="40" cy="40" r="' + r + '"/>' +
       '<circle class="ring-fg" cx="40" cy="40" r="' + r + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '"/>' +
@@ -624,9 +643,9 @@
 
     return brandRow() +
       '<section class="hero">' +
-        '<div class="hero-kicker">QDU ADVENTURE · COMPLETE</div>' +
+        '<div class="hero-kicker">QDU SIMULATOR · 2026</div>' +
         '<h1>你的四年，<br><em>不止一个答案。</em></h1>' +
-        '<p>14 个专业、临床五年制、贴吧线、AI 时间线……每一次选择，都会在毕业那天回响。</p>' +
+        '<p>14 个专业、真实生活费与奖学金、临床五年制、贴吧线、校易行与 AI 时间线……每一次选择，都会在毕业那天回响。</p>' +
         '<div class="hero-actions">' +
           '<button class="a-btn primary" data-act="start-new">开始新的一局</button>' +
           '<button class="a-btn ghost" data-act="continue">' + (state && state.started ? '继续上次' : '第一局') + '</button>' +
@@ -661,12 +680,12 @@
         '<div class="card" id="home-rank"><div class="rank-empty"><b>榜单加载中…</b>看看同学们走到了哪里。</div></div>' +
       '</section>' +
       '<section class="section">' +
-        '<div class="section-head"><h2>这一局有什么</h2><span>完整版</span></div>' +
+        '<div class="section-head"><h2>这一局有什么</h2><span>月度模拟</span></div>' +
         '<div class="feature-grid">' +
           '<div class="feature-card"><div class="fc-icon">🩺</div><b>临床五年制</b><span>大五轮转、夜班、家属谈话、规培与考研</span></div>' +
           '<div class="feature-card"><div class="fc-icon">🤖</div><b>AI 时间线</b><span>2022 ChatGPT、2025 Agent、2026 落地</span></div>' +
           '<div class="feature-card"><div class="fc-icon">📣</div><b>贴吧线</b><span>小吧、吧主、删帖、聚餐与校园绯闻</span></div>' +
-          '<div class="feature-card"><div class="fc-icon">📡</div><b>雷达结算</b><span>七轴属性、生活费结余、称号与四年侧写</span></div>' +
+          '<div class="feature-card"><div class="fc-icon">🍚</div><b>真实经济</b><span>食堂 28 元/天、助学贷款、奖学金、查寝与校易行</span></div>' +
         '</div>' +
       '</section>' +
       '<div class="rank-foot">非官方校园同人作品 · 故事纯属虚构 · 结局与榜单仅供娱乐</div>'
@@ -755,7 +774,7 @@
     var cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : ''
     return '<div class="rank-row">' +
       '<div class="rank-no ' + cls + '">' + (i + 1) + '</div>' +
-      '<div class="rank-main"><b>' + esc(r.name || '同学') + '</b><span>' + esc(r.msg || '青大奇遇记') + '</span></div>' +
+      '<div class="rank-main"><b>' + esc(r.name || '同学') + '</b><span>' + esc(r.msg || '青大模拟器') + '</span></div>' +
       '<div class="rank-score"><b>' + fmt(r.score) + '</b><span>' + rankUnit(App.rankTab) + '</span></div>' +
       '</div>'
   }
@@ -767,7 +786,7 @@
     ]
     var myBest = bestFor(App.rankTab)
     return brandRow() +
-      '<h1 class="page-title">奇遇榜</h1>' +
+      '<h1 class="page-title">青大模拟器榜</h1>' +
       '<p class="page-sub">同一个四年，不同的走法。每个玩家只记录最好成绩。</p>' +
       '<div class="rank-tabs">' + tabs.map(function (t) {
         return '<button class="rank-tab ' + (App.rankTab === t.id ? 'active' : '') + '" data-act="rank-tab" data-tab-id="' + esc(t.id) + '">' + esc(t.label) + '</button>'
@@ -820,7 +839,7 @@
     var best = readBest()
     var avatar = TB.avatar()
     var completion = Math.max(best.completion, calcCompletion(meta.endings.length, meta.legends.length))
-    var initial = TB.nick().slice(0, 1) || '奇'
+    var initial = TB.nick().slice(0, 1) || '青'
     return brandRow() +
       '<div class="me-card">' +
         '<div class="me-avatar">' + (avatar ? '<img src="' + esc(avatar) + '" alt="">' : esc(initial)) + '</div>' +
@@ -840,13 +859,14 @@
         '<div class="setting-row" data-act="cloud-push"><div class="setting-icon">⬆️</div><div class="setting-main"><b>立即同步到云端</b><span>本机进度覆盖云端前会先合并图鉴</span></div><span class="setting-arrow">›</span></div>' +
       '</div>' +
       '<div class="setting-group">' +
+        '<div class="setting-row" data-act="toggle-theme"><div class="setting-icon">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</div><div class="setting-main"><b>深色模式</b><span>当前：' + (currentTheme() === 'dark' ? '深色' : '浅色') + ' · 点击切换</span></div><span class="setting-arrow">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</span></div>' +
         '<div class="setting-row" data-act="share-app"><div class="setting-icon">📤</div><div class="setting-main"><b>分享小应用</b><span>把 56 个结局丢给同学</span></div><span class="setting-arrow">›</span></div>' +
         '<div class="setting-row" data-act="export-save"><div class="setting-icon">📦</div><div class="setting-main"><b>导出存档</b><span>复制 JSON，换设备或备份</span></div><span class="setting-arrow">›</span></div>' +
         '<div class="setting-row" data-act="import-save"><div class="setting-icon">📥</div><div class="setting-main"><b>导入存档</b><span>粘贴之前导出的 JSON</span></div><span class="setting-arrow">›</span></div>' +
       '</div>' +
       '<div class="setting-group">' +
         '<div class="setting-row danger" data-act="clear-save"><div class="setting-icon">🧹</div><div class="setting-main"><b>清除本机进度</b><span>结局册与榜单成绩保留，只清当前这一局</span></div><span class="setting-arrow">›</span></div>' +
-        '<div class="setting-row" data-act="about"><div class="setting-icon">ℹ️</div><div class="setting-main"><b>关于青大奇遇记</b><span>版本 ' + VERSION + ' · 非官方校园同人</span></div><span class="setting-arrow">›</span></div>' +
+        '<div class="setting-row" data-act="about"><div class="setting-icon">ℹ️</div><div class="setting-main"><b>关于青大模拟器</b><span>版本 ' + VERSION + ' · 非官方校园同人</span></div><span class="setting-arrow">›</span></div>' +
         (TB.has('closePage') ? '<div class="setting-row" data-act="close-app"><div class="setting-icon">🚪</div><div class="setting-main"><b>关闭小应用</b><span>返回贴吧</span></div><span class="setting-arrow">›</span></div>' : '') +
       '</div>' +
       '<div class="rank-foot">故事纯属虚构 · 如有雷同，都是青春<br>数据与榜单来自 QDU 公共社区，仅供娱乐</div>'
@@ -903,7 +923,7 @@
   }
   function openAbout() {
     openModal(
-      '<h3>青大奇遇记 · 完整版</h3>' +
+      '<h3>青大模拟器</h3>' +
       '<p class="modal-sub">版本 ' + VERSION + ' · 独立贴吧小应用</p>' +
       '<p>一款以青岛大学为背景的文字冒险。14 个专业、临床医学五年制、计算机 AI 时间线、纺织升学考公、贴吧线、张雪峰 2026 热点、大坑烧烤、56 个结局与延长路线。</p>' +
       '<p>结局页有七轴雷达图、生活费结余、称号徽章与四年侧写。保研 / 考研本校 / 直博可以继续读研读博，每一阶段都能选择继续或就此结局。</p>' +
@@ -912,9 +932,9 @@
     )
   }
   function shareApp() {
-    var text = '我在《青大奇遇记》里走完了四年：56 个结局、14 个专业、临床五年制、贴吧线。来贴吧小应用，看看你的四年会通向哪里。'
+    var text = '我在《青大模拟器》里走完了四年：56 个结局、14 个专业、临床五年制、贴吧线。来贴吧小应用，看看你的四年会通向哪里。'
     TB.share({
-      title: '青大奇遇记 · 完整版',
+      title: '青大模拟器',
       desc: text.slice(0, 220),
       img: SHARE_IMG,
       url_query: { target_page: 'index' }
@@ -971,6 +991,7 @@
       case 'cloud-push': pushCloud(true); break
       case 'cloud-pull': pullCloud(true).then(function (ok) { if (ok) render() }); break
       case 'share-app': shareApp(); break
+      case 'toggle-theme': toggleTheme(); break
       case 'export-save': openExport(); break
       case 'import-save': openImport(); break
       case 'clear-save':
@@ -1037,6 +1058,7 @@
   }
 
   async function init() {
+    initTheme()
     TB.init()
     setupBridge()
     bindEvents()

@@ -24,7 +24,7 @@ const apps = [
     maxKb: 2048
   },
   {
-    name: '青大奇遇记',
+    name: '青大模拟器',
     html: 'qdu-adventure/dist/QDU-Adventure-Tieba.html',
     icon: 'qdu-adventure/assets/icon-1024.png',
     poster: 'qdu-adventure/assets/poster-1200x1600.jpg',
