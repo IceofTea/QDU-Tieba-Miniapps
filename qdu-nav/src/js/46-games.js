@@ -182,7 +182,7 @@ function advSetupBridge() {
 function advFullPage() {
   return '<div class="qdu-adv-host" id="qdu-adv-host">' +
     '<div class="adv-boot"><i></i><b>正在铺开四年时间线…</b>' +
-    '<span>完整版 · 14 专业 · 50+ 结局 · 首屏加载需要一点时间</span></div>' +
+    '<span>完整版 · 14 专业 · 56 结局 · 首屏加载需要一点时间</span></div>' +
   '</div>';
 }
 
@@ -240,7 +240,7 @@ Pages.games.after = function (route) {
 
 /* ---------- 游戏中心 ---------- */
 const GAME_LIST = [
-  { id: 'adventure', name: '青大奇遇记', emoji: '🧭', cls: 'g-adventure', desc: '完整版：14 专业、临床五年制、贴吧线、50+ 结局与雷达结算', tag: '完整版', best: '结局' },
+  { id: 'adventure', name: '青大奇遇记', emoji: '🧭', cls: 'g-adventure', desc: '完整版：14 专业、临床五年制、贴吧线、56 结局与雷达结算', tag: '完整版', best: '结局' },
   { id: 'leader', name: '校领导测试', emoji: '🎓', cls: 'g-leader', desc: '35 道管理场景题，测你像哪位青大校领导', tag: '人格测试', best: '匹配度' },
   { id: 'guess', name: '猜楼挑战', emoji: '🏛️', cls: 'g-guess', desc: '每天一个青大地标，6 次机会猜出它', tag: '每日一题', best: '连胜' },
   { id: '2048', name: '青大 2048', emoji: '🔢', cls: 'g-2048', desc: '合成剑湖、慧湖、水上餐厅，直到校徽', tag: '益智', best: '最高分' },
