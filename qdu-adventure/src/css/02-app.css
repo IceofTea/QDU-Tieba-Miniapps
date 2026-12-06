@@ -823,6 +823,7 @@ body.in-tieba #stage { padding-top: calc(58px + var(--safe-top)); }
 }
 body.playing #stage,
 body.playing #tabbar { display: none; }
+body.classic-mode #tabbar { display: none; }
 
 /* ---------- Toast / Modal ---------- */
 #toast {
@@ -1078,4 +1079,46 @@ body.dark #game-view { background: #071426; }
 
 @media (min-width: 430px) {
   .hero h1 { font-size: 34px; }
+}
+
+/* ---------- 经典版（四章文字冒险） ---------- */
+.classic-wrap { padding-bottom: 26px; }
+.classic-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 12px; flex-wrap: wrap; }
+.classic-badge { font-size: 10px; letter-spacing: .08em; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; background: var(--card); flex: none; white-space: nowrap; }
+.classic-hero { text-align: center; padding: 26px 18px 20px; border-radius: 20px; border: 1px solid var(--line); background: linear-gradient(160deg, rgba(27,102,201,.14), rgba(251,191,36,.08)), var(--card); }
+.classic-hero .ch-ico { font-size: 44px; line-height: 1; }
+.classic-hero h1 { margin: 10px 0 8px; font-size: 25px; }
+.classic-hero p { color: var(--sub); font-size: 13px; line-height: 1.85; text-align: left; }
+.classic-actions { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.classic-actions .a-btn { width: 100%; }
+.classic-attrs { display: flex; flex-direction: column; gap: 7px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); margin-bottom: 12px; }
+.classic-attr { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.classic-attr .ca-n { width: 34px; color: var(--sub); flex: none; }
+.classic-attr .ca-bar { flex: 1; height: 6px; border-radius: 999px; background: rgba(127, 149, 179, .2); overflow: hidden; }
+.classic-attr .ca-bar i { display: block; height: 100%; border-radius: 999px; transition: width .35s ease; }
+.classic-attr b { width: 26px; text-align: right; font-size: 11px; flex: none; }
+.classic-card { padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.classic-card .cc-ch { font-size: 10px; letter-spacing: .16em; color: var(--mint-2); }
+.classic-card h2 { margin: 6px 0 10px; font-size: 20px; }
+.classic-text { font-size: 13.5px; line-height: 1.9; color: var(--sub); }
+.classic-note { margin-top: 11px; padding: 9px 11px; border-radius: 10px; background: rgba(27, 102, 201, .09); border: 1px solid rgba(27, 102, 201, .2); font-size: 12px; color: var(--sub); line-height: 1.7; }
+.classic-note b { color: var(--mint-2); font-weight: 700; }
+.classic-options { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.classic-choice { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-strong); color: var(--text); font-family: inherit; font-size: 13px; cursor: pointer; transition: transform .16s ease, border-color .16s ease; }
+.classic-choice:hover { transform: translateY(-1px); border-color: var(--mint-2); }
+.classic-choice .cc-t { flex: 1; line-height: 1.65; }
+.classic-choice .cc-arrow { color: var(--mint-2); font-size: 18px; flex: none; }
+.classic-progress { margin-top: 12px; text-align: center; font-size: 11px; color: var(--muted); }
+.classic-ending { text-align: center; padding: 24px 16px 18px; border-radius: 20px; border: 1px solid var(--line); background: linear-gradient(160deg, rgba(27,102,201,.13), rgba(251,191,36,.08)), var(--card); }
+.classic-ending .ce-emoji { font-size: 48px; line-height: 1; }
+.classic-ending h1 { margin: 10px 0; font-size: 24px; }
+.classic-ending p { color: var(--sub); font-size: 13.5px; line-height: 1.95; text-align: left; }
+.classic-ending .classic-attrs { margin-top: 14px; }
+.classic-tip { margin: 12px 0 4px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+body:not(.dark) .classic-choice { background: #f7faff; }
+body.dark .classic-choice { background: rgba(255, 255, 255, .05); }
+@media (max-width: 350px) {
+  .classic-hero { padding: 20px 14px 16px; }
+  .classic-hero h1 { font-size: 22px; }
+  .classic-card { padding: 13px; }
 }

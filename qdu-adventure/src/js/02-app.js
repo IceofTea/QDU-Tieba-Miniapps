@@ -15,9 +15,13 @@
   var MAJORS = Array.isArray(DATA.majors) ? DATA.majors : []
   var YEARS = Array.isArray(DATA.years) ? DATA.years : []
   var STATS = DATA.stats || {}
-  var ENDING_TOTAL = Number(STATS.endings) || ENDINGS.length || 56
+  var ENDING_TOTAL = Number(STATS.endings) || ENDINGS.length || 57
+  var CLASSIC = DATA.classic || null
+  var CLASSIC_IDS = CLASSIC && Array.isArray(CLASSIC.ids) ? CLASSIC.ids : []
+  var CLASSIC_TOTAL = CLASSIC_IDS.length
+  var TOTAL_ENDING = ENDING_TOTAL + CLASSIC_TOTAL
   var LEGEND_TOTAL = Number(STATS.legends) || 10
-  var VERSION = '1.1.2'
+  var VERSION = '1.1.3'
   var SHARE_IMG = 'https://iceoftea.github.io/QDU-Nav/adventure-icon.png'
 
   var K = {
@@ -26,7 +30,9 @@
     best: 'qdu_adv_app_best_v1',
     cloud: 'qdu_adv_app_cloud_v1',
     error: 'qdu_adv_app_error_v1',
-    theme: 'qdu_adv_theme'
+    theme: 'qdu_adv_theme',
+    classicState: 'qdu_adv_state_v1',
+    classicEndings: 'qdu_adv_endings_v1'
   }
 
   var SB_URL = 'https://ixbodzfubgluzjrqawuw.supabase.co'
@@ -41,6 +47,8 @@
     cloudState: 'idle',
     cloudAt: 0,
     gameMounted: false,
+    classicMounted: false,
+    classicState: null,
     fbCat: 'memory',
     fbCtx: null,
     toastTimer: null
@@ -98,11 +106,13 @@
     ])
   }
   function groupLabel(id) {
+    if (id === 'classic') return '经典版'
     for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].id === id) return GROUPS[i].label
     return '结局'
   }
   function endingById(id) {
     for (var i = 0; i < ENDINGS.length; i++) if (ENDINGS[i].id === id) return ENDINGS[i]
+    if (String(id).indexOf('classic:') === 0) return classicEndingMeta(id)
     return null
   }
   function majorById(id) {
@@ -118,13 +128,14 @@
   }
   function calcCompletion(endings, legends) {
     return Math.round(((Number(endings) || 0) + (Number(legends) || 0) * 0.5) /
-      Math.max(1, ENDING_TOTAL + LEGEND_TOTAL * 0.5) * 100)
+      Math.max(1, TOTAL_ENDING + LEGEND_TOTAL * 0.5) * 100)
   }
   function readMeta() {
     var m = readJson(K.meta, {}) || {}
     return {
       endings: unique(Array.isArray(m.endings) ? m.endings : []),
       legends: unique(Array.isArray(m.legends) ? m.legends : []),
+      classic: unique(Array.isArray(m.classic) ? m.classic : []),
       runs: Math.max(0, Number(m.runs) || 0)
     }
   }
@@ -136,12 +147,98 @@
       completion: Math.max(0, Number(b.completion) || 0)
     }
   }
+
+  /* ---------- 经典版（网站简单版）数据与存档 ---------- */
+  function clamp(n, min, max) {
+    return Math.max(min, Math.min(max, Number(n) || 0))
+  }
+  function classicNode(id) {
+    return CLASSIC && CLASSIC.nodes ? (CLASSIC.nodes[id] || null) : null
+  }
+  function classicEndingMeta(id) {
+    var raw = String(id || '').indexOf('classic:') === 0 ? String(id).slice(8) : String(id || '')
+    var n = classicNode(raw)
+    return {
+      id: 'classic:' + raw,
+      rawId: raw,
+      group: 'classic',
+      emoji: (n && n.emoji) || '🎒',
+      title: (n && n.title) || '经典版结局',
+      desc: (n && n.text) || '',
+      hint: '经典版 · 四章通关'
+    }
+  }
+  function readClassicEndings() {
+    var arr = readJson(K.classicEndings, [])
+    if (!Array.isArray(arr)) arr = []
+    var meta = readJson(K.meta, {}) || {}
+    var mirrored = Array.isArray(meta.classic) ? meta.classic : []
+    return unique(arr.concat(mirrored)).filter(function (id) { return CLASSIC_IDS.indexOf(id) >= 0 })
+  }
+  function writeClassicEndings(list) {
+    var clean = unique(list).filter(function (id) { return CLASSIC_IDS.indexOf(id) >= 0 })
+    writeJson(K.classicEndings, clean)
+    var meta = readMeta()
+    meta.classic = clean
+    writeJson(K.meta, meta)
+  }
+  function classicDefaultState() {
+    return {
+      node: (CLASSIC && CLASSIC.start) || 'start',
+      attrs: { study: 40, social: 40, body: 40, mind: 50 },
+      flags: [],
+      log: [],
+      started: true,
+      done: false,
+      ending: '',
+      lastNote: '',
+      lastDelta: ''
+    }
+  }
+  function readClassicState() {
+    if (!CLASSIC) return null
+    var st = readJson(K.classicState, null)
+    if (!st || !classicNode(st.node)) return null
+    var base = classicDefaultState()
+    return {
+      node: st.node || base.node,
+      attrs: Object.assign({}, base.attrs, st.attrs || {}),
+      flags: Array.isArray(st.flags) ? st.flags : [],
+      log: Array.isArray(st.log) ? st.log : [],
+      started: st.started !== false,
+      done: !!st.done,
+      ending: st.ending || '',
+      lastNote: st.lastNote || '',
+      lastDelta: st.lastDelta || ''
+    }
+  }
+  function saveClassicState(st) {
+    if (!st) return
+    try { writeJson(K.classicState, st) } catch (e) { /* noop */ }
+  }
+  function classicEndingNode(attrs, flags) {
+    var a = attrs || {}
+    var f = flags || []
+    if (a.study >= 85 && (f.indexOf('research') >= 0 || f.indexOf('baoyan') >= 0)) return 'end_academic'
+    if ((f.indexOf('startup') >= 0 && a.social >= 75) || (a.social >= 85 && a.study >= 55)) return 'end_startup'
+    if (f.indexOf('intern') >= 0 && a.study >= 68) return 'end_bigco'
+    if ((f.indexOf('comeback') >= 0 && a.study < 60) || (a.study < 55 && a.mind >= 70)) return 'end_comeback'
+    if (a.social >= 80) return 'end_leader'
+    if (a.body >= 70) return 'end_sport'
+    if (f.indexOf('love') >= 0 && a.mind >= 65) return 'end_love'
+    if (f.indexOf('duck_friend') >= 0 && a.mind >= 60) return 'end_duck'
+    if (f.indexOf('foodie') >= 0 && a.body >= 55) return 'end_food'
+    if (f.indexOf('trip_sea') >= 0 && a.mind >= 70) return 'end_sea'
+    if (a.mind >= 80) return 'end_happy'
+    return 'end_normal'
+  }
   function bestFor(tab) {
     var best = readBest()
     var meta = readMeta()
+    var classicCount = readClassicEndings().length
     if (tab === 'adventure-money') return best.money
-    if (tab === 'adventure-complete') return Math.max(best.completion, calcCompletion(meta.endings.length, meta.legends.length))
-    return Math.max(best.endings, meta.endings.length)
+    if (tab === 'adventure-complete') return Math.max(best.completion, calcCompletion(meta.endings.length + classicCount, meta.legends.length))
+    return Math.max(best.endings, meta.endings.length + classicCount)
   }
   function timeText(ts) {
     if (!ts) return ''
@@ -325,7 +422,7 @@
   }
 
   function submitScores(endings, money, completion) {
-    var msg = '结局 ' + endings + '/' + ENDING_TOTAL + ' · 生活费 ' + money + ' · 完成度 ' + completion + '%'
+    var msg = '结局 ' + endings + '/' + TOTAL_ENDING + ' · 生活费 ' + money + ' · 完成度 ' + completion + '%'
     GameScore.submit('adventure-endings', endings, msg)
     GameScore.submit('adventure-money', Math.max(1, money), msg)
     GameScore.submit('adventure-complete', Math.max(1, completion), msg)
@@ -335,7 +432,7 @@
     var score = Math.min(999999, completion * 1000 + endings * 100 + Math.min(9999, money))
     TB.callAsync('addRankRecord', {
       score: Math.max(1, Math.round(score)),
-      user_msg: '青大模拟器 · 结局 ' + endings + '/' + ENDING_TOTAL + ' · 结余 ' + money
+      user_msg: '青大模拟器 · 结局 ' + endings + '/' + TOTAL_ENDING + ' · 结余 ' + money
     }).catch(function () { /* 榜单未开启时静默 */ })
   }
 
@@ -344,8 +441,9 @@
   function cloudPayload() {
     var state = readJson(K.state, null)
     var meta = readMeta()
-    if (!state && !meta.endings.length && !meta.legends.length) return null
-    var payload = { v: 1, at: Date.now(), state: state, meta: meta }
+    var classicState = readClassicState()
+    if (!state && !meta.endings.length && !meta.legends.length && !meta.classic.length && !classicState) return null
+    var payload = { v: 2, at: Date.now(), state: state, meta: meta, classicState: classicState }
     var content = JSON.stringify(payload)
     if (utf8Bytes(content) > 55000 && state) {
       payload.state = Object.assign({}, state, {
@@ -412,9 +510,11 @@
         writeJson(K.meta, {
           endings: unique(localMeta.endings.concat((remote.meta && remote.meta.endings) || [])),
           legends: unique(localMeta.legends.concat((remote.meta && remote.meta.legends) || [])),
+          classic: unique(localMeta.classic.concat((remote.meta && remote.meta.classic) || [])),
           runs: Math.max(localMeta.runs, Number(remote.meta && remote.meta.runs) || 0)
         })
         if (!readJson(K.state, null) && remote.state) writeJson(K.state, remote.state)
+        if (!readJson(K.classicState, null) && remote.classicState) writeJson(K.classicState, remote.classicState)
         App.cloudState = 'ok'
         App.cloudAt = Date.now()
         writeJson(K.cloud, { at: App.cloudAt })
@@ -463,16 +563,18 @@
       meta.legends = unique(meta.legends.concat(legends))
       meta.runs = meta.runs + 1
       writeJson(K.meta, meta)
-      var completion = calcCompletion(meta.endings.length, meta.legends.length)
+      var classics = readClassicEndings()
+      var totalCount = meta.endings.length + classics.length
+      var completion = calcCompletion(totalCount, meta.legends.length)
       var money = Math.max(0, Math.round(Number(p.money) || 0))
       if (!p.modUsed) {
         var best = readBest()
-        best.endings = Math.max(best.endings, meta.endings.length)
+        best.endings = Math.max(best.endings, totalCount)
         best.money = Math.max(best.money, money)
         best.completion = Math.max(best.completion, completion)
         writeJson(K.best, best)
-        submitScores(meta.endings.length, money, completion)
-        submitNativeRank(meta.endings.length, money, completion)
+        submitScores(totalCount, money, completion)
+        submitNativeRank(totalCount, money, completion)
         TB.haptic()
       } else {
         toast('本局使用过修改器 · 成绩不计入排行榜')
@@ -507,14 +609,16 @@
   function parseRoute() {
     var h = String(location.hash || '').replace(/^#\/?/, '')
     var page = h.split('/')[0] || 'home'
-    return ['home', 'book', 'rank', 'me', 'game'].indexOf(page) >= 0 ? page : 'home'
+    return ['home', 'book', 'rank', 'me', 'game', 'classic'].indexOf(page) >= 0 ? page : 'home'
   }
   function go(page) { location.hash = '#/' + page }
   function onRoute() {
     var page = parseRoute()
     App.route = page
     if (page === 'game') { enterGame(); return }
+    if (page === 'classic') { enterClassic(); return }
     if (App.gameMounted) leaveGame()
+    if (App.classicMounted) leaveClassic()
     render()
   }
 
@@ -562,6 +666,146 @@
     document.body.classList.remove('playing')
   }
 
+  /* ---------- 经典版：四章文字冒险（与网站简单版同源） ---------- */
+  function enterClassic() {
+    if (!CLASSIC) { toast('经典版资源加载失败'); go('home'); return }
+    App.classicMounted = true
+    App.classicState = readClassicState()
+    document.body.classList.add('classic-mode')
+    $('#tabbar').hidden = true
+    $('#stage').hidden = false
+    classicRender()
+  }
+  function leaveClassic() {
+    App.classicMounted = false
+    App.classicState = null
+    document.body.classList.remove('classic-mode')
+    $('#tabbar').hidden = false
+    $('#stage').hidden = false
+  }
+  function classicRender() {
+    var stage = $('#stage')
+    if (!stage) return
+    stage.innerHTML = '<div class="page">' + classicView() + '</div>'
+    window.scrollTo(0, 0)
+  }
+  function classicAttrName(k) {
+    var name = k
+    ;(CLASSIC.attrs || []).forEach(function (a) { if (a.k === k) name = a.n })
+    return name
+  }
+  function classicAttrBar(k, v) {
+    var color = { study: '#1b66c9', social: '#b45309', body: '#0f766e', mind: '#7c3aed' }[k] || '#1b66c9'
+    var val = clamp(v, 0, 100)
+    return '<div class="classic-attr"><span class="ca-n">' + esc(classicAttrName(k)) + '</span>' +
+      '<span class="ca-bar"><i style="width:' + val + '%;background:' + color + '"></i></span>' +
+      '<b>' + val + '</b></div>'
+  }
+  function classicView() {
+    var st = App.classicState
+    if (!st) {
+      return '<div class="classic-wrap">' +
+        '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">经典版</span></div>' +
+        '<div class="classic-hero"><div class="ch-ico">🎒</div><h1>经典版 · 四章</h1>' +
+        '<p>4 章、16 个决策节点、12 个结局。和网站简单版同源：学业、社交、体力、心态四项属性，没有复杂预算，专注把大学四年走成一个故事。</p></div>' +
+        '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-start">开始经典版</button>' +
+        '<button class="a-btn ghost block" data-act="go-home">先回首页</button></div></div>'
+    }
+    if (st.done) {
+      var e = classicEndingMeta(st.ending)
+      var attrs = st.attrs || {}
+      return '<div class="classic-wrap">' +
+        '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">经典版 · 结局</span></div>' +
+        '<div class="classic-ending"><div class="ce-emoji">' + esc(e.emoji) + '</div>' +
+        '<h1>' + esc(e.title) + '</h1>' +
+        '<p>' + esc(e.desc) + '</p>' +
+        '<div class="classic-attrs">' + ['study', 'social', 'body', 'mind'].map(function (k) { return classicAttrBar(k, attrs[k] || 0) }).join('') + '</div>' +
+        '<div class="classic-tip">这个结局已收录进图鉴。完整版 57 个结局 + 经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个。</div>' +
+        '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-restart">再走一遍经典版</button>' +
+        '<button class="a-btn ghost block" data-act="go-home">回首页看看图鉴</button></div></div></div>'
+    }
+    var n = classicNode(st.node) || {}
+    var choices = (n.choices || []).map(function (c, i) {
+      return '<button class="classic-choice" data-classic-choice="' + i + '">' +
+        '<span class="cc-t">' + esc(c.t) + '</span>' +
+        '<span class="cc-arrow">›</span></button>'
+    }).join('')
+    var ch = Math.min(4, Math.max(1, Number(n.ch) || 1))
+    return '<div class="classic-wrap">' +
+      '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">经典版 · 第 ' + ch + ' / 4 章</span></div>' +
+      '<div class="classic-attrs">' + ['study', 'social', 'body', 'mind'].map(function (k) { return classicAttrBar(k, st.attrs[k] || 0) }).join('') + '</div>' +
+      '<div class="classic-card"><div class="cc-ch">第 ' + ch + ' 章</div>' +
+      '<h2>' + esc(n.title || '青大四年') + '</h2>' +
+      '<p class="classic-text">' + esc(n.text || '') + '</p>' +
+      (st.lastNote ? '<div class="classic-note">' + esc(st.lastNote) + (st.lastDelta ? ' <b>' + esc(st.lastDelta) + '</b>' : '') + '</div>' : '') +
+      '<div class="classic-options">' + choices + '</div></div>' +
+      '<div class="classic-progress">已走过 ' + st.log.length + ' 个选择 · 经典版共 12 个结局</div></div>'
+  }
+  function classicStart() {
+    App.classicState = classicDefaultState()
+    saveClassicState(App.classicState)
+    classicRender()
+  }
+  function classicChoose(i) {
+    var st = App.classicState
+    if (!st || st.done) return
+    var n = classicNode(st.node)
+    var c = n && n.choices && n.choices[i]
+    if (!c) return
+    var attrs = Object.assign({}, st.attrs)
+    var parts = []
+    var keys = Object.keys(c.e || {})
+    for (var x = 0; x < keys.length; x++) {
+      var k = keys[x]
+      var before = Number(attrs[k]) || 0
+      var after = clamp(before + Number(c.e[k]), 0, 100)
+      attrs[k] = after
+      parts.push(classicAttrName(k) + ' ' + (after - before >= 0 ? '+' : '') + (after - before))
+    }
+    var flags = st.flags.slice()
+    if (c.f && flags.indexOf(c.f) < 0) flags.push(c.f)
+    var next = c.next
+    var done = false
+    var ending = ''
+    if (next === 'final') {
+      next = classicEndingNode(attrs, flags)
+      done = true
+      ending = next
+    }
+    var nextState = {
+      node: done ? ending : next,
+      attrs: attrs,
+      flags: flags,
+      log: st.log.concat([{ n: st.node, t: c.t }]),
+      started: true,
+      done: done,
+      ending: ending,
+      lastNote: c.note || '',
+      lastDelta: parts.join(' · ')
+    }
+    App.classicState = nextState
+    saveClassicState(nextState)
+    if (done) recordClassic(ending)
+    TB.haptic()
+    classicRender()
+  }
+  function recordClassic(id) {
+    var list = readClassicEndings()
+    if (list.indexOf(id) < 0) { list.push(id); writeClassicEndings(list) }
+    var meta = readMeta()
+    meta.runs = meta.runs + 1
+    writeJson(K.meta, meta)
+    var count = meta.endings.length + readClassicEndings().length
+    var completion = calcCompletion(count, meta.legends.length)
+    var best = readBest()
+    best.endings = Math.max(best.endings, count)
+    best.completion = Math.max(best.completion, completion)
+    writeJson(K.best, best)
+    GameScore.submit('adventure-endings', count, '结局 ' + count + '/' + TOTAL_ENDING + ' · 经典版')
+    GameScore.submit('adventure-complete', Math.max(1, completion), '完成度 ' + completion + '% · 经典版')
+    scheduleCloud(true)
+  }
+
   /* ---------- 页面：品牌 / 导航 ---------- */
   function brandRow() {
     return '<div class="brand-row">' +
@@ -569,7 +813,7 @@
       '<div class="brand-main"><b>青大模拟器</b><span>从金家岭到毕业典礼</span></div>' +
       '<div class="brand-spacer"></div>' +
       '<button class="theme-btn" data-act="toggle-theme" aria-label="切换深浅色" title="切换深浅色">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</button>' +
-      '<span class="brand-chip">' + ENDING_TOTAL + ' 结局</span>' +
+      '<span class="brand-chip">' + TOTAL_ENDING + ' 结局</span>' +
       '</div>'
   }
 
@@ -631,18 +875,19 @@
     var meta = readMeta()
     var best = readBest()
     var state = readJson(K.state, null)
-    var unlocked = meta.endings.length
+    var classicGot = readClassicEndings()
+    var classicState = readClassicState()
+    var unlocked = meta.endings.length + classicGot.length
     var completion = Math.max(best.completion, calcCompletion(unlocked, meta.legends.length))
-    var pct = Math.round(unlocked / ENDING_TOTAL * 100)
-    var recent = meta.endings.slice(-3).reverse()
-    var recentHtml = recent.length ? recent.map(function (id) {
-      var e = endingById(id)
-      if (!e) return ''
+    var pct = Math.round(unlocked / TOTAL_ENDING * 100)
+    var recent = meta.endings.slice(-2).reverse().map(function (id) { return endingById(id) }).filter(Boolean)
+    var classicRecent = classicGot.slice(-2).reverse().map(function (id) { return classicEndingMeta(id) })
+    var recentHtml = classicRecent.concat(recent).slice(0, 3).map(function (e) {
       return '<div class="recent-ending">' +
         '<div class="re-emoji">' + esc(e.emoji || '✨') + '</div>' +
         '<div class="re-main"><b>' + esc(e.title) + '</b><span>' + esc(groupLabel(e.group)) + ' · ' + esc(e.hint || '') + '</span></div>' +
         '<span class="re-tag">已解锁</span></div>'
-    }).join('') : '<div class="rank-empty" style="padding:18px 6px"><b>还没有解锁结局</b>开始第一局，四年之后见。</div>'
+    }).join('') || '<div class="rank-empty" style="padding:18px 6px"><b>还没有解锁结局</b>开始第一局，四年之后见。</div>'
 
     var groups = {}
     ENDINGS.forEach(function (e) { groups[e.group] = (groups[e.group] || 0) + 1 })
@@ -651,29 +896,36 @@
       '<section class="hero">' +
         '<div class="hero-kicker">QDU SIMULATOR · 2026</div>' +
         '<h1>你的四年，<br><em>不止一个答案。</em></h1>' +
-        '<p>14 个专业、真实生活费与奖学金、临床五年制、贴吧线、校易行与 AI 时间线……每一次选择，都会在毕业那天回响。</p>' +
+        '<p>14 个专业、真实生活费与奖学金、临床五年制、贴吧线、校易行与 AI 时间线；还有经典版四章冒险。每一次选择，都会在毕业那天回响。</p>' +
         '<div class="hero-actions">' +
           '<button class="a-btn primary" data-act="start-new">开始新的一局</button>' +
+          '<button class="a-btn ghost" data-act="go-classic">经典版 · 12 结局</button>' +
           '<button class="a-btn ghost" data-act="continue">' + (state && state.started ? '继续上次' : '第一局') + '</button>' +
         '</div>' +
         '<div class="hero-stats">' +
-          '<div class="hero-stat"><b>' + ENDING_TOTAL + '</b><span>结局图鉴</span></div>' +
+          '<div class="hero-stat"><b>' + TOTAL_ENDING + '</b><span>结局图鉴</span></div>' +
           '<div class="hero-stat"><b>' + (STATS.majors || 14) + '</b><span>专业路线</span></div>' +
           '<div class="hero-stat"><b>3</b><span>攀比榜单</span></div>' +
         '</div>' +
       '</section>' +
       feedbackBanner() +
       (state && state.started ? '<div class="section">' + resumeCard(state) + '</div>' : '') +
+      (classicState && classicState.started ? '<div class="section">' +
+        '<button class="resume-card" data-act="go-classic"><div class="resume-mark">🎒</div>' +
+        '<div class="resume-main"><b>继续经典版</b><span>第 ' + Math.min(4, Math.max(1, Number((classicNode(classicState.node) || {}).ch) || 1)) + ' 章 · ' +
+        esc((classicNode(classicState.node) || {}).title || '四章冒险') + '</span></div>' +
+        '<div class="resume-arrow">›</div></button></div>' : '') +
       '<section class="section">' +
-        '<div class="section-head"><h2>你的图鉴</h2><span>' + unlocked + ' / ' + ENDING_TOTAL + ' 个结局</span></div>' +
+        '<div class="section-head"><h2>你的图鉴</h2><span>' + unlocked + ' / ' + TOTAL_ENDING + ' 个结局</span></div>' +
         '<div class="progress-card">' + ring(pct) +
           '<div class="progress-main"><b>完成度 ' + completion + '%</b>' +
-            '<p>结局与校园传说都会计入完成度；用修改器完成的局不计入榜单，但仍会收进图鉴。</p>' +
+            '<p>完整版 57 个结局 + 经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个；结局与校园传说都会计入完成度。用修改器完成的局不计入榜单，但仍会收进图鉴。</p>' +
             '<div class="progress-chips">' +
               '<span class="progress-chip">毕业 <b>' + (groups.graduate || 0) + '</b></span>' +
               '<span class="progress-chip">彩蛋 <b>' + (groups.egg || 0) + '</b></span>' +
               '<span class="progress-chip">错误 <b>' + (groups.bad || 0) + '</b></span>' +
               '<span class="progress-chip">延长 <b>' + (groups.extended || 0) + '</b></span>' +
+              '<span class="progress-chip">经典 <b>' + classicGot.length + ' / ' + CLASSIC_TOTAL + '</b></span>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -719,12 +971,18 @@
   /* ---------- 页面：图鉴 ---------- */
   function bookView() {
     var meta = readMeta()
+    var classicGot = readClassicEndings()
     var got = {}
     meta.endings.forEach(function (id) { got[id] = true })
-    var pct = Math.round(meta.endings.length / ENDING_TOTAL * 100)
-    var filters = [{ id: 'all', label: '全部' }].concat(GROUPS.map(function (g) { return { id: g.id, label: g.label } }))
-    var list = ENDINGS.filter(function (e) { return App.bookFilter === 'all' || e.group === App.bookFilter })
-    var cards = list.map(function (e) {
+    classicGot.forEach(function (id) { got['classic:' + id] = true })
+    var totalGot = meta.endings.length + classicGot.length
+    var pct = Math.round(totalGot / TOTAL_ENDING * 100)
+    var filters = [{ id: 'all', label: '全部' }]
+      .concat(GROUPS.map(function (g) { return { id: g.id, label: g.label } }))
+      .concat([{ id: 'classic', label: '经典版' }])
+    var list = ENDINGS.concat(CLASSIC_IDS.map(function (id) { return classicEndingMeta(id) }))
+    var filtered = list.filter(function (e) { return App.bookFilter === 'all' || e.group === App.bookFilter })
+    var cards = filtered.map(function (e) {
       var unlocked = !!got[e.id]
       return '<button class="ending-card ' + (unlocked ? 'unlocked' : 'locked') + '" data-ending="' + esc(e.id) + '" data-group="' + esc(e.group) + '">' +
         '<div class="ec-top"><span class="ec-emoji">' + (unlocked ? esc(e.emoji || '✨') : '🔒') + '</span>' +
@@ -735,23 +993,27 @@
     }).join('')
     return brandRow() +
       '<h1 class="page-title">结局图鉴</h1>' +
-      '<p class="page-sub">已解锁 ' + meta.endings.length + ' / ' + ENDING_TOTAL + ' 个结局 · ' + meta.legends.length + ' / ' + LEGEND_TOTAL + ' 条校园传说</p>' +
+      '<p class="page-sub">已解锁 ' + totalGot + ' / ' + TOTAL_ENDING + ' 个结局 · ' + meta.legends.length + ' / ' + LEGEND_TOTAL + ' 条校园传说</p>' +
       '<div class="book-summary">' + ring(pct, 64) +
-        '<div class="book-summary-main"><b>完成度 ' + calcCompletion(meta.endings.length, meta.legends.length) + '%</b>' +
-        '<span>结局 ' + meta.endings.length + ' · 传说 ' + meta.legends.length + ' · 已游玩 ' + meta.runs + ' 局</span></div>' +
+        '<div class="book-summary-main"><b>完成度 ' + calcCompletion(totalGot, meta.legends.length) + '%</b>' +
+        '<span>结局 ' + totalGot + ' · 传说 ' + meta.legends.length + ' · 已游玩 ' + meta.runs + ' 局</span></div>' +
       '</div>' +
       '<div class="chips">' + filters.map(function (f) {
         return '<button class="chip ' + (App.bookFilter === f.id ? 'active' : '') + '" data-act="book-filter" data-filter="' + esc(f.id) + '">' + esc(f.label) + '</button>'
       }).join('') + '</div>' +
       '<div class="ending-grid">' + cards + '</div>' +
-      '<div class="rank-foot">未解锁的结局只显示线索，不剧透正文。换一个专业、年级或选择，也许会遇见它。</div>'
+      '<div class="rank-foot">未解锁的结局只显示线索，不剧透正文。换一个专业、年级或选择，也许会遇见它。经典版 12 个结局与网站简单版同源，可在首页「经典版」进入。</div>'
   }
 
   function openEnding(id) {
     var e = endingById(id)
     if (!e) return
     var meta = readMeta()
-    var unlocked = meta.endings.indexOf(id) >= 0
+    var isClassic = String(id).indexOf('classic:') === 0
+    var rawId = isClassic ? String(id).slice(8) : String(id)
+    var unlocked = isClassic
+      ? readClassicEndings().indexOf(rawId) >= 0
+      : meta.endings.indexOf(id) >= 0
     var html = '<div class="modal-ending-head">' +
       '<div class="me-emoji">' + (unlocked ? esc(e.emoji || '✨') : '🔒') + '</div>' +
       '<div><b>' + (unlocked ? esc(e.title) : '???') + '</b><span>' + esc(groupLabel(e.group)) + '</span></div>' +
@@ -847,8 +1109,10 @@
   function meView() {
     var meta = readMeta()
     var best = readBest()
+    var classicGot = readClassicEndings()
+    var totalEndings = meta.endings.length + classicGot.length
     var avatar = TB.avatar()
-    var completion = Math.max(best.completion, calcCompletion(meta.endings.length, meta.legends.length))
+    var completion = Math.max(best.completion, calcCompletion(totalEndings, meta.legends.length))
     var initial = TB.nick().slice(0, 1) || '青'
     return brandRow() +
       '<div class="me-card">' +
@@ -858,7 +1122,7 @@
         '</div>' +
       '</div>' +
       '<div class="me-stats">' +
-        '<div class="me-stat"><b>' + meta.endings.length + '</b><span>结局</span></div>' +
+        '<div class="me-stat"><b>' + totalEndings + '</b><span>结局 / ' + TOTAL_ENDING + '</span></div>' +
         '<div class="me-stat"><b>' + completion + '%</b><span>完成度</span></div>' +
         '<div class="me-stat"><b>' + fmt(best.money) + '</b><span>最佳结余</span></div>' +
         '<div class="me-stat"><b>' + meta.runs + '</b><span>游玩局数</span></div>' +
@@ -871,7 +1135,7 @@
       '<div class="setting-group">' +
         '<div class="setting-row" data-act="toggle-theme"><div class="setting-icon">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</div><div class="setting-main"><b>深色模式</b><span>当前：' + (currentTheme() === 'dark' ? '深色' : '浅色') + ' · 点击切换</span></div><span class="setting-arrow">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</span></div>' +
         '<div class="setting-row" data-act="open-feedback"><div class="setting-icon">💡</div><div class="setting-main"><b>提建议 / 特色事件</b><span>Bug、点子、青大回忆，都欢迎</span></div><span class="setting-arrow">›</span></div>' +
-        '<div class="setting-row" data-act="share-app"><div class="setting-icon">📤</div><div class="setting-main"><b>分享小应用</b><span>把 56 个结局丢给同学</span></div><span class="setting-arrow">›</span></div>' +
+        '<div class="setting-row" data-act="share-app"><div class="setting-icon">📤</div><div class="setting-main"><b>分享小应用</b><span>把 ' + TOTAL_ENDING + ' 个结局丢给同学</span></div><span class="setting-arrow">›</span></div>' +
         '<div class="setting-row" data-act="export-save"><div class="setting-icon">📦</div><div class="setting-main"><b>导出存档</b><span>复制 JSON，换设备或备份</span></div><span class="setting-arrow">›</span></div>' +
         '<div class="setting-row" data-act="import-save"><div class="setting-icon">📥</div><div class="setting-main"><b>导入存档</b><span>粘贴之前导出的 JSON</span></div><span class="setting-arrow">›</span></div>' +
       '</div>' +
@@ -884,7 +1148,14 @@
   }
 
   function openExport() {
-    var payload = { v: 1, at: Date.now(), state: readJson(K.state, null), meta: readMeta(), best: readBest() }
+    var payload = {
+      v: 2,
+      at: Date.now(),
+      state: readJson(K.state, null),
+      meta: readMeta(),
+      best: readBest(),
+      classicState: readClassicState()
+    }
     openModal(
       '<h3>导出存档</h3>' +
       '<p class="modal-sub">复制下面的 JSON，保存到便签或发给自己。导入时会覆盖本机当前进度与图鉴。</p>' +
@@ -911,13 +1182,15 @@
     if (!el) return
     var obj = null
     try { obj = JSON.parse(el.value) } catch (e) { obj = null }
-    if (!obj || (!obj.state && !obj.meta)) { toast('JSON 格式不对，缺少 state 或 meta'); return }
+    if (!obj || (!obj.state && !obj.meta && !obj.classicState)) { toast('JSON 格式不对，缺少 state 或 meta'); return }
     if (obj.state) writeJson(K.state, obj.state)
+    if (obj.classicState) writeJson(K.classicState, obj.classicState)
     if (obj.meta) {
       var m = obj.meta || {}
       writeJson(K.meta, {
         endings: unique(m.endings || []),
         legends: unique(m.legends || []),
+        classic: unique(m.classic || []),
         runs: Math.max(0, Number(m.runs) || 0)
       })
     }
@@ -1077,14 +1350,14 @@
     openModal(
       '<h3>青大模拟器</h3>' +
       '<p class="modal-sub">版本 ' + VERSION + ' · 独立贴吧小应用</p>' +
-      '<p>一款以青岛大学为背景的文字冒险。14 个专业、临床医学五年制、计算机 AI 时间线、纺织升学考公、贴吧线、张雪峰 2026 热点、大坑烧烤、56 个结局与延长路线。</p>' +
+      '<p>一款以青岛大学为背景的文字冒险。14 个专业、临床医学五年制、计算机 AI 时间线、纺织升学考公、贴吧线、张雪峰 2026 热点、大坑烧烤、完整版 57 个结局，外加经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个结局与延长路线。</p>' +
       '<p>结局页有七轴雷达图、生活费结余、称号徽章与四年侧写。保研 / 考研本校 / 直博可以继续读研读博，每一阶段都能选择继续或就此结局。</p>' +
       '<div class="ending-hint">非官方校园同人作品，与青岛大学官方无关。故事纯属虚构，数据与榜单仅供娱乐。</div>' +
       '<div class="modal-actions"><button class="a-btn primary" data-act="close-modal">知道了</button></div>'
     )
   }
   function shareApp() {
-    var text = '我在《青大模拟器》里走完了四年：56 个结局、14 个专业、临床五年制、贴吧线。来贴吧小应用，看看你的四年会通向哪里。'
+    var text = '我在《青大模拟器》里走完了四年：完整版 57 个结局 + 经典版 12 个结局，14 个专业、临床五年制、贴吧线。来贴吧小应用，看看你的四年会通向哪里。'
     TB.share({
       title: '青大模拟器',
       desc: text.slice(0, 220),
@@ -1101,7 +1374,7 @@
   function render() {
     if (!App.ready) return
     var page = parseRoute()
-    if (page === 'game') return
+    if (page === 'game' || page === 'classic') return
     App.route = page
     var html = page === 'book' ? bookView() : page === 'rank' ? rankView() : page === 'me' ? meView() : homeView()
     $('#stage').innerHTML = '<div class="page">' + html + '</div>'
@@ -1126,6 +1399,10 @@
     switch (act) {
       case 'start-new': startNew(); break
       case 'continue': go('game'); break
+      case 'go-classic': go('classic'); break
+      case 'classic-start': classicStart(); break
+      case 'classic-restart': classicStart(); break
+      case 'go-home': go('home'); break
       case 'go-book': go('book'); break
       case 'go-rank': go('rank'); break
       case 'book-filter':
@@ -1206,6 +1483,11 @@
       var ending = e.target.closest('[data-ending]')
       if (ending) {
         openEnding(ending.getAttribute('data-ending'))
+        return
+      }
+      var classicChoice = e.target.closest('[data-classic-choice]')
+      if (classicChoice) {
+        classicChoose(Number(classicChoice.getAttribute('data-classic-choice')))
         return
       }
       var act = e.target.closest('[data-act]')

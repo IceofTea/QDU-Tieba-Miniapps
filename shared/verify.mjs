@@ -28,7 +28,7 @@ const apps = [
     html: 'qdu-adventure/dist/QDU-Adventure-Tieba.html',
     icon: 'qdu-adventure/assets/icon-1024.png',
     poster: 'qdu-adventure/assets/poster-1200x1600.jpg',
-    intro: '四年青大，56 种结局',
+    intro: '四年青大，69 种结局',
     maxKb: 1024
   }
 ];

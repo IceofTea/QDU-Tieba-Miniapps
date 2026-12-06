@@ -457,9 +457,24 @@ async function prepareAdventureData() {
   const majorsMod = await load('adventureMajors');
   const eventsMod = await load('adventureEvents');
   const legendsMod = await load('adventureEventsLegends');
+  const classicMod = await load('adventure');
 
   const eventIds = new Set(Object.keys(eventsMod.DETAIL_FIXED_EVENTS));
   for (const e of eventsMod.DETAIL_RANDOM_POOL) eventIds.add(e.id);
+
+  const classicNodes = {};
+  for (const [id, n] of Object.entries(classicMod.ADV || {})) {
+    classicNodes[id] = {
+      ch: n.ch || 1,
+      title: n.title || '',
+      text: n.text || '',
+      end: !!n.end,
+      emoji: n.emoji || '',
+      choices: (n.choices || []).map((c) => ({
+        t: c.t || '', e: c.e || {}, f: c.f || '', next: c.next || '', note: c.note || ''
+      }))
+    };
+  }
 
   return {
     v: 1,
@@ -482,8 +497,15 @@ async function prepareAdventureData() {
       desc: m.desc || ''
     })),
     years: (majorsMod.DETAIL_YEARS || []).map((y) => ({ id: y.id, label: y.label })),
+    classic: {
+      start: classicMod.ADV_START,
+      attrs: (classicMod.ADV_ATTRS || []).map((a) => ({ k: a.k, n: a.n, e: a.e })),
+      ids: classicMod.ADV_ENDINGS || [],
+      nodes: classicNodes
+    },
     stats: {
       endings: (endingsMod.DETAIL_ENDINGS || []).length,
+      classicEndings: (classicMod.ADV_ENDINGS || []).length,
       legends: (legendsMod.DETAIL_LEGEND_EVENTS || []).length,
       majors: (majorsMod.DETAIL_MAJORS || []).length,
       events: eventIds.size,
