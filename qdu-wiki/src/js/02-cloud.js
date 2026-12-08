@@ -216,7 +216,8 @@ const WikiCloud = {
   async threadFor(page, create) {
     if (this.threads.has(page.i)) return this.threads.get(page.i);
     try {
-      const rows = await sbFetch('wall_posts?tag=eq.wiki-thread&resource->>page=eq.' + page.i + '&select=*&limit=1');
+      const rows = await sbFetch('wall_posts?tag=eq.wiki-thread&resource->>page=eq.' + page.i +
+        '&or=(resource->>audit.eq.approved,resource->>audit.is.null)&select=*&limit=1');
       const hit = Array.isArray(rows) && rows.length ? rows[0] : null;
       if (hit) { this.threads.set(page.i, hit); this.stats.ok = true; return hit; }
       if (!create) return null;
@@ -277,7 +278,8 @@ const WikiCloud = {
     const ids = Array.from(new Set(list.map((x) => x.post_id).filter(Boolean)));
     let threads = [];
     if (ids.length) {
-      threads = await sbFetch('wall_posts?id=in.(' + ids.join(',') + ')&select=id,title,resource,views,likes&limit=' + ids.length);
+      threads = await sbFetch('wall_posts?id=in.(' + ids.join(',') + ')&tag=eq.wiki-thread' +
+        '&or=(resource->>audit.eq.approved,resource->>audit.is.null)&select=id,title,resource,views,likes&limit=' + ids.length);
       if (!Array.isArray(threads)) threads = [];
     }
     const map = new Map(threads.map((t) => [t.id, t]));
@@ -293,7 +295,8 @@ const WikiCloud = {
     return normalizeSubmissionRows(rows);
   },
   async submissionImage(id) {
-    const rows = await sbFetch('wall_posts?id=eq.' + Number(id) + '&select=resource->>image&limit=1');
+    const rows = await sbFetch('wall_posts?id=eq.' + Number(id) +
+      '&or=(resource->>audit.eq.approved,resource->>audit.is.null)&select=resource->>image&limit=1');
     const row = Array.isArray(rows) ? rows[0] : rows;
     return (row && row.image) || '';
   },
@@ -310,7 +313,7 @@ const WikiCloud = {
     return Array.isArray(rows) ? rows[0] : rows;
   },
   async contributors(limit) {
-    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&select=id,author,anonymous,likes,resource,created_at&order=created_at.desc&limit=100');
+    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&or=(resource->>audit.eq.approved,resource->>audit.is.null)&select=id,author,anonymous,likes,resource,created_at&order=created_at.desc&limit=100');
     if (!Array.isArray(rows)) return [];
     const map = new Map();
     for (const r of rows) {

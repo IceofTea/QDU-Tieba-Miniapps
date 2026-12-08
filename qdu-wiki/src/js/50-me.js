@@ -208,6 +208,7 @@ function meMenuItem(icon, title, meta, href) {  return '<button class="menu-item
 
 Pages.me.after = function (route) {
   const sub = route.args[0] || '';
+  if (sub === 'submissions') { syncMySubmissions(); return; }
   if (!sub) {
     $$('[data-contrib]').forEach((btn) => {
       btn.onclick = () => wikiStartReview(btn.getAttribute('data-contrib'));
@@ -372,6 +373,25 @@ function meSubmissions() {
       '</div>';
     }).join('') : emptyBox('📮', '还没有投稿。发现错误就告诉我们吧')) +
     '</div>';
+}
+
+async function syncMySubmissions() {
+  try {
+    const rows = await WikiCloud.recentSubmissions(50);
+    const ids = new Set((rows || []).map((r) => String(r.id)));
+    let changed = false;
+    for (const x of (State.data.mySubmissions || [])) {
+      if (x && typeof x === 'object' && x.id && ids.has(String(x.id)) && x.audit !== 'approved') {
+        x.audit = 'approved';
+        changed = true;
+      }
+    }
+    if (changed) {
+      State.save();
+      const cur = Router.parse();
+      if (cur.name === 'me' && cur.args[0] === 'submissions') render();
+    }
+  } catch { /* 离线时保持本地状态 */ }
 }
 
 /* ---------- 学习报告 ---------- */
