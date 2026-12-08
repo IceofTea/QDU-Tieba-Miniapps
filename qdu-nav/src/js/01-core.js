@@ -504,11 +504,3 @@ function emptyBox(icon, text) {
 }
 function tagHtml(text, cls) { return '<span class="tag ' + (cls || '') + '">' + esc(text) + '</span>'; }
 function appById(id) { return APPS.concat(GAMES).find((a) => a.id === id) || null; }
-const WALL_VOTES_KEY = 'qdu_nav_wall_votes_v1';
-function votedMap() { return Store.get(WALL_VOTES_KEY, {}); }
-function hasVoted(id) { return !!votedMap()[String(id)]; }
-function markVoted(id) {
-  const m = votedMap();
-  m[String(id)] = 1;
-  Store.set(WALL_VOTES_KEY, m);
-}

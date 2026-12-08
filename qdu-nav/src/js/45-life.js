@@ -616,7 +616,7 @@ function officialPage() {
         '</div></div>' +
       (!filtGroups.length && !filtColleges.length ? emptyBox('🔍', '没有找到相关入口') : '') +
       '<div class="card card-flat" style="margin-top:14px"><div class="tiny muted" style="line-height:1.8">' +
-        '所有链接均指向青岛大学及校内单位官方站点。若发现链接失效，欢迎在校园墙反馈。' +
+        '所有链接均指向青岛大学及校内单位官方站点。若发现链接失效，欢迎在建议反馈中告诉我们。' +
       '</div></div>' +
       '<div class="tiny muted center" style="padding:16px 0">非官方聚合页 · 以学校官网为准</div>' +
     '</div>';
@@ -909,7 +909,7 @@ function quizResultPage() {
         '<button class="btn btn-sm btn-soft" style="flex:1" data-nav="#/games/rank">看游戏榜</button>' +
         '<button class="btn btn-sm btn-soft" style="flex:1" data-nav="#/games">回游戏角</button>' +
       '</div>' +
-      '<div class="tiny muted center" style="padding:16px 0">题目持续补充中 · 欢迎在校园墙投稿题目</div>' +
+      '<div class="tiny muted center" style="padding:16px 0">题目持续补充中 · 欢迎在建议反馈中投稿题目</div>' +
     '</div>';
 }
 
@@ -1071,7 +1071,7 @@ function rankPage() {
       '<div class="card" style="background:linear-gradient(140deg,#6b4a12,#c08a1a);color:#fff;border:0">' +
         '<div class="row"><div><div class="tiny" style="opacity:.7;letter-spacing:.16em">CONTRIBUTION</div>' +
           '<div style="font-size:20px;font-weight:800;margin-top:3px">校园贡献榜</div>' +
-          '<div class="tiny" style="opacity:.72;margin-top:4px">签到 · 发帖 · 回复 · 答题 · 记录</div></div>' +
+          '<div class="tiny" style="opacity:.72;margin-top:4px">签到 · 建议 · 答题 · 工具 · 记录</div></div>' +
           '<div style="margin-left:auto;text-align:right"><div style="font-family:var(--serif);font-size:34px;font-weight:800;line-height:1">' + fmtNum(State.data.points) + '</div>' +
           '<div class="tiny" style="opacity:.7">我的积分</div></div></div>' +
         (RANK_SELF ? '<div class="tiny" style="margin-top:10px;opacity:.8">当前排名：第 ' + (RANK_SELF.rank || '—') + ' 名' + (RANK_SELF.score != null ? ' · ' + RANK_SELF.score + ' 分' : '') + '</div>' : '') +
@@ -1093,7 +1093,7 @@ function rankPage() {
           '</div>'
         )).join('') + '</div>' : '') +
       '<div class="card card-flat" style="margin-top:12px"><div class="tiny muted" style="line-height:1.8">' +
-        '积分获取：每日签到 +2、发帖 +5、回复 +2、点赞 +1、答题 +1、记账/工具 +1（均有每日上限）。<br>' +
+        '积分获取：每日签到 +2、提交建议 +3、答题 +1、记账/工具 +1（均有每日上限）。<br>' +
         '排行榜需应用在贴吧开放平台开启后方可显示；数据由贴吧提供。' +
       '</div></div>' +
       '<button class="btn btn-primary btn-block" style="margin-top:12px" data-nav="#/home">去签到赚积分</button>' +
@@ -1128,8 +1128,8 @@ function aboutPage() {
       '<div class="card" style="text-align:center;padding:24px 18px">' +
         '<div style="width:64px;height:64px;border-radius:18px;margin:0 auto;background:var(--brand);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:28px;font-weight:800">导</div>' +
         '<div style="font-family:var(--serif);font-size:22px;font-weight:800;margin-top:10px">青大导航</div>' +
-        '<div class="tiny muted" style="margin-top:3px">贴吧小应用 · v1.17.0</div>' +
-        '<div class="small muted" style="margin-top:8px;line-height:1.7">把课表、空教室、校园墙、记账、绩点<br>装进一个贴吧小应用</div>' +
+        '<div class="tiny muted" style="margin-top:3px">贴吧小应用 · v1.18.0</div>' +
+        '<div class="small muted" style="margin-top:8px;line-height:1.7">把课表、空教室、记账、绩点、问答<br>装进一个贴吧小应用</div>' +
         '<div class="row" style="gap:8px;justify-content:center;margin-top:12px">' +
           '<span class="tag">非官方</span><span class="tag tag-gold">公益开源</span><span class="tag tag-accent">数据本地优先</span>' +
         '</div>' +
@@ -1137,7 +1137,7 @@ function aboutPage() {
       '<div class="section"><div class="section-head"><div class="section-title" style="font-size:14px">功能一览</div></div>' +
         '<div class="card card-flat" style="padding:14px"><div class="small" style="line-height:2">' +
           '🗓️ 我的课表 / 全校课表 / 空教室 / 校历<br>' +
-          '🧱 校园墙 / 发帖 / 回复 / 投票 / 点赞<br>' +
+          '💡 建议反馈 / 单向提交 / 管理员查看<br>' +
           '📈 绩点计算 / 目标反推<br>' +
           '🧮 生活费记账 / 预算 / 分类统计<br>' +
           '💪 体测成绩计算 / 历史记录<br>' +
@@ -1152,7 +1152,7 @@ function aboutPage() {
           '· 通知与校历：青岛大学教务处官网<br>' +
           '· 食堂、官网、校区、校车：学校官网与公开资料<br>' +
           '· 问答与校史题：QDU-Wiki 百科与公开资料<br>' +
-          '· 校园墙：QDU 公共社区（Supabase）<br>' +
+          '· 建议反馈：Supabase（仅管理员可见，不公开展示）<br>' +
           '· 访问统计与点赞：QDU Nav 计数服务（Deno KV）<br>' +
           '· 云同步与排行榜：百度贴吧开放能力' +
         '</div></div></div>' +
@@ -1161,18 +1161,18 @@ function aboutPage() {
           '感谢青岛大学教务处公开课程与通知数据；<br>' +
           '感谢 QDU-Wiki、QDU-Nav 全体贡献者与测试同学；<br>' +
           '感谢百度贴吧小应用平台提供的开放能力；<br>' +
-          '以及所有在校园墙认真回答问题的同学。' +
+          '以及所有认真提交建议、帮助改进应用的同学。' +
         '</div></div></div>' +
       '<div class="section"><div class="section-head"><div class="section-title" style="font-size:14px">免责声明</div></div>' +
         '<div class="card card-flat" style="padding:14px"><div class="tiny muted" style="line-height:1.9">' +
           '本应用为在校学生自发制作的公益工具，与青岛大学官方无关。课程、通知、校历、食堂、校车等信息均来自公开渠道，可能存在延迟或误差，请以学校官方发布为准。' +
-          '用户发布的校园墙内容仅代表发布者本人，管理员会处理违规内容。请勿在应用内填写身份证号、密码等敏感信息。' +
+          '建议反馈只提交给管理员，不会在应用内公开展示；请勿填写身份证号、密码等敏感信息。' +
         '</div></div></div>' +
       '<div class="section"><div class="section-head"><div class="section-title" style="font-size:14px">开源与反馈</div></div>' +
         '<div class="menu">' +
           '<button class="menu-item" style="width:100%;text-align:left" data-open="https://github.com/iceoftea/QDU-Nav"><span class="menu-ico">🐙</span><span style="flex:1">GitHub 仓库</span><span class="menu-arrow">↗</span></button>' +
           '<button class="menu-item" style="width:100%;text-align:left" data-open="https://github.com/iceoftea/QDU-Wiki"><span class="menu-ico">📖</span><span style="flex:1">QDU-Wiki 百科</span><span class="menu-arrow">↗</span></button>' +
-          '<button class="menu-item" style="width:100%;text-align:left" data-nav="#/wall"><span class="menu-ico">💬</span><span style="flex:1">去校园墙反馈</span><span class="menu-arrow">›</span></button>' +
+          '<button class="menu-item" style="width:100%;text-align:left" data-nav="#/feedback"><span class="menu-ico">💡</span><span style="flex:1">去提建议</span><span class="menu-arrow">›</span></button>' +
           '<button class="menu-item" style="width:100%;text-align:left" id="about-copy"><span class="menu-ico">🔗</span><span style="flex:1">复制应用链接</span><span class="menu-arrow">›</span></button>' +
           (TB.has('closePage') ? '<button class="menu-item" style="width:100%;text-align:left" id="about-close"><span class="menu-ico">👋</span><span style="flex:1">关闭小应用，返回贴吧</span><span class="menu-arrow">›</span></button>' : '') +
         '</div></div>' +

@@ -163,7 +163,7 @@ function ttMyPage() {
       '</div>' +
       '<div class="card" style="margin-top:10px;display:flex;gap:10px;align-items:center">' +
         '<div style="font-size:22px">🧭</div><div style="flex:1"><div style="font-size:13px;font-weight:700">不导入也能用</div>' +
-        '<div class="tiny muted">空教室、校历、校园墙、记账等工具无需课表</div></div>' +
+        '<div class="tiny muted">空教室、校历、记账等工具无需课表</div></div>' +
         '<button class="btn btn-sm" data-nav="#/timetable/rooms">空教室</button>' +
       '</div>';
   }
@@ -262,7 +262,7 @@ function ttListViewHtml(week, day) {
     '</div>' +
     '<div class="section" style="margin-top:12px">' +
       (rows.length ? rows.map((c) => courseCard(c)).join('') :
-        '<div class="empty"><span class="big">🌿</span>这一天没有课，去空教室自习或逛逛校园墙吧' +
+        '<div class="empty"><span class="big">🌿</span>这一天没有课，去空教室自习或看看校园问答吧' +
         '<div style="margin-top:12px"><button class="btn btn-sm btn-soft" data-nav="#/timetable/rooms">查看空教室</button></div></div>') +
     '</div>';
 }
@@ -356,7 +356,7 @@ function drawTimetablePoster(canvas) {
   if (!days.length) {
     ctx.fillStyle = 'rgba(255,255,255,.72)';
     ctx.font = '30px "Microsoft YaHei", sans-serif';
-    ctx.fillText('本周没有课程，去空教室自习或逛逛校园墙吧', 70, 470);
+    ctx.fillText('本周没有课程，去空教室自习或看看校园问答吧', 70, 470);
   } else {
     let y = 424;
     const maxY = 1210;
@@ -397,7 +397,7 @@ function drawTimetablePoster(canvas) {
   ctx.fillText('在百度贴吧搜索「青大导航」', 70, H - 118);
   ctx.fillStyle = 'rgba(255,255,255,.52)';
   ctx.font = '21px "Microsoft YaHei", sans-serif';
-  ctx.fillText('课表 · 空教室 · 校园墙 · 记账 · 绩点', 70, H - 76);
+  ctx.fillText('课表 · 空教室 · 记账 · 绩点 · 问答', 70, H - 76);
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(255,255,255,.4)';
   ctx.font = '20px "Microsoft YaHei", sans-serif';
@@ -427,7 +427,7 @@ function openTimetablePoster() {
           await TB.callAsync('publishCanvasPost', {
             canvas,
             title: '【青大导航】我的第 ' + teachingWeek() + ' 周课表',
-            content: '这周课表排好了。在「青大导航」贴吧小应用里可以查课表、找空教室、逛校园墙。',
+            content: '这周课表排好了。在「青大导航」贴吧小应用里可以查课表、找空教室、看校园问答。',
             url_query: { target_page: 'timetable' }
           });
           toast('已打开贴吧发帖页');

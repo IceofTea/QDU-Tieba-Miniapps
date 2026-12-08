@@ -51,13 +51,13 @@ Pages.out = function (route) {
       '<div class="small muted" style="margin-top:6px;line-height:1.8">' +
         '贴吧帖子 / 吧页面会用贴吧内置浏览器打开。若进入后找不到返回按钮，可用系统返回手势回到小应用，或重新从贴吧进入「青大导航」。' +
       '</div>' +
-      '<button class="btn btn-sm btn-soft btn-block" style="margin-top:10px" data-nav="#/wall">改用站内校园墙</button>' +
+      '<button class="btn btn-sm btn-soft btn-block" style="margin-top:10px" data-nav="#/feedback">在小应用内提建议</button>' +
     '</div>' : '') +
     (isWiki ? '<div class="card card-flat" style="margin-top:12px"><div class="tiny muted" style="line-height:1.8">' +
       '青大百科小应用上线后，这里的「青大 Wiki」入口会替换为小应用直达链接，不必再跳出贴吧。' +
     '</div></div>' : '') +
     (isTiebaForum ? '<div class="card card-flat" style="margin-top:12px"><div class="tiny muted" style="line-height:1.8">' +
-      '小应用内已提供校园墙，失物招领、二手、求助、拼单都可以直接发布，不必跳转贴吧吧页面。' +
+      '贴吧吧页面在贴吧内置浏览器中打开，可能无法直接返回小应用。建议浏览完用系统返回手势，或从贴吧首页重新进入「青大导航」。' +
     '</div></div>' : '') +
   '</div>';
 };

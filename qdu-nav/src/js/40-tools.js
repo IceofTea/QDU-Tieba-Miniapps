@@ -66,8 +66,8 @@ Pages.tools = function () {
       '<div class="card" style="margin-top:14px;background:linear-gradient(120deg,var(--brand-soft),var(--paper-2));border-color:transparent">' +
         '<div class="row" style="gap:10px"><div style="font-size:22px">💡</div><div style="flex:1">' +
         '<div style="font-size:13px;font-weight:700">没找到想要的工具？</div>' +
-        '<div class="tiny muted" style="margin-top:3px">去校园墙提需求，或直接问智能助手</div></div>' +
-        '<button class="btn btn-sm btn-primary" data-nav="#/ai">问助手</button></div>' +
+        '<div class="tiny muted" style="margin-top:3px">去建议反馈提需求，或直接问智能助手</div></div>' +
+        '<button class="btn btn-sm btn-primary" data-nav="#/feedback">提建议</button></div>' +
       '</div>' +
 
       '<div class="tiny muted center" style="padding:22px 0 12px;line-height:1.8">工具有数据来自教务处、后勤与公开资料<br>' +
@@ -342,7 +342,7 @@ function globalResultsHtml() {
   if (!courses.length && !notices.length && !faqs.length && !apps.length) {
     return emptyBox('🫥', '没有找到「' + q + '」') +
       '<div class="center" style="margin-top:12px"><button class="btn btn-soft" data-nav="#/ai">问问智能助手</button></div>' +
-      '<div class="center" style="margin-top:8px"><button class="btn btn-sm btn-soft" id="search-wall">去校园墙搜「' + esc(q) + '」</button></div>';
+      '<div class="center" style="margin-top:8px"><button class="btn btn-sm btn-soft" data-nav="#/feedback">没找到？提个建议</button></div>';
   }
   let html = '';
   if (apps.length) {
@@ -385,14 +385,6 @@ Pages.search.after = function () {
     $$('[data-history]').forEach((btn) => {
       btn.onclick = () => { GLOBAL_Q = btn.getAttribute('data-history'); Router.go('#/search'); render(); };
     });
-    const wallBtn = $('#search-wall');
-    if (wallBtn) wallBtn.onclick = () => {
-      if (typeof WALL !== 'undefined') {
-        WALL.q = GLOBAL_Q.trim();
-        WALL.tag = 'all';
-      }
-      Router.go('#/wall');
-    };
   };
   if (input) {
     setTimeout(() => { try { input.focus(); } catch { /* noop */ } }, 200);

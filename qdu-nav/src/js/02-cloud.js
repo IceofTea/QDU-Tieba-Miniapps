@@ -1,5 +1,5 @@
 /* ============================================================
-   02 · 贴吧 SDK / 计数 / Supabase 校园墙 / 积分 / 云状态
+   02 · 贴吧 SDK / 计数 / Supabase 建议反馈 / 积分 / 云状态
    ============================================================ */
 
 const TB = {
@@ -69,19 +69,6 @@ const TB = {
       return true;
     } catch { toast('请长按图片保存'); return false; }
   },
-  discussPost(post) {
-    if (this.has('publishPost')) {
-      TB.call('publishPost', {
-        title: post.title || '校园墙讨论',
-        content: (post.content || '').slice(0, 500) +
-          '\n\n——来自「青大导航」贴吧小应用',
-        url_query: { target_page: 'wall', post: post.id }
-      });
-      toast('已打开贴吧发帖页');
-    } else {
-      copyText((post.title || '') + '\n\n' + (post.content || ''));
-    }
-  }
 };
 
 const COUNTER_API = 'https://qdu-nav.iceoftea.deno.net';
@@ -204,149 +191,27 @@ async function sbFetch(path, opts) {
   }
 }
 
-const WALL_PARTS = [
-  { id: 'all', name: '全部', icon: '🧱' },
-  { id: 'lost', name: '失物招领', icon: '🔍', kind: 'lost' },
-  { id: 'trade', name: '二手集市', icon: '♻️', kind: 'trade' },
-  { id: 'help', name: '求助问答', icon: '🙋', kind: 'help' },
-  { id: 'ride', name: '拼单组队', icon: '🚗', kind: 'ride' },
-  { id: 'food', name: '美食', icon: '🍜' },
-  { id: 'study', name: '学业', icon: '📚' },
-  { id: 'resource', name: '资源', icon: '📦' },
-  { id: 'notice', name: '公示', icon: '📢' },
-  { id: 'rant', name: '树洞', icon: '🗯️' },
-  { id: 'chat', name: '闲聊', icon: '💬' }
-];
-const WALL_EXCLUDE = 'not.in.(wiki-thread,wiki-submission,wiki-test,wiki-report,nav-crowd,nav-course-rate,nav-game-score)';
-
-const Wall = {
-  cache: {},
-  async list(opt) {
-    opt = opt || {};
-    const tag = opt.tag || 'all';
-    const limit = opt.limit || 40;
-    let q = 'wall_posts?select=*&order=created_at.desc&limit=' + limit;
-    if (tag === 'all') q += '&tag=' + WALL_EXCLUDE;
-    else q += '&tag=eq.' + encodeURIComponent(tag);
-    // 公开可见：审核通过，或历史数据未设置审核状态（兼容旧帖）
-    q += '&or=(resource->>audit.eq.approved,resource->>audit.is.null)';
-    const posts = await sbFetch(q);
-    const list = Array.isArray(posts) ? posts : [];
-    if (opt.withReplies === false) {
-      return list.map((p) => Object.assign({}, p, { replies: [] }));
-    }
-    let replies = [];
-    const ids = list.map((p) => p.id);
-    if (ids.length) {
-      try {
-        replies = await sbFetch('wall_replies?post_id=in.(' + ids.join(',') + ')&or=(reply_to.is.null,reply_to.eq.approved)&select=*&order=created_at.asc&limit=1000');
-      } catch { replies = []; }
-    }
-    const map = {};
-    for (const r of (Array.isArray(replies) ? replies : [])) {
-      if (!map[r.post_id]) map[r.post_id] = [];
-      map[r.post_id].push(r);
-    }
-    const out = list.map((p) => Object.assign({}, p, { replies: map[p.id] || [] }));
-    if (opt.sort === 'hot') {
-      out.sort((a, b) => hotScore(b) - hotScore(a));
-    }
-    return out;
-  },
-  async getPost(id) {
-    const rows = await sbFetch('wall_posts?id=eq.' + Number(id) + '&select=*');
-    return Array.isArray(rows) ? (rows[0] || null) : null;
-  },
-  async getReplies(id) {
-    try {
-      const rows = await sbFetch('wall_replies?post_id=eq.' + Number(id) + '&or=(reply_to.is.null,reply_to.eq.approved)&select=*&order=created_at.asc&limit=100', { timeout: 20000 });
-      return Array.isArray(rows) ? rows : [];
-    } catch { return []; }
-  },
-  async loadReplies(posts) {
-    const ids = (posts || []).map((p) => p.id).filter(Boolean);
-    if (!ids.length) return {};
-    try {
-      const rows = await sbFetch('wall_replies?post_id=in.(' + ids.join(',') + ')&or=(reply_to.is.null,reply_to.eq.approved)&select=*&order=created_at.asc&limit=1000', { timeout: 20000 });
-      const map = {};
-      for (const r of (Array.isArray(rows) ? rows : [])) {
-        if (!map[r.post_id]) map[r.post_id] = [];
-        map[r.post_id].push(r);
-      }
-      return map;
-    } catch { return {}; }
-  },
-  async warmup() {
-    try { await sbFetch('wall_posts?select=id&limit=1', { timeout: 20000 }); } catch { /* noop */ }
-  },
-  async get(id) {
-    const post = await this.getPost(id);
-    if (!post) return null;
-    post.replies = await this.getReplies(id);
-    return post;
-  },
-  async create(payload) {
+/* ---------- 建议反馈：只写不读，不在应用内公开展示 ---------- */
+const Feedback = {
+  async submit(payload) {
+    const type = String(payload.type || '其他').slice(0, 16);
+    const content = String(payload.content || '').trim().slice(0, 800);
+    const contact = String(payload.contact || '').trim().slice(0, 80);
     const body = {
-      title: String(payload.title || '').slice(0, 60),
-      content: String(payload.content || '').slice(0, 2000),
-      tag: payload.tag || 'chat',
-      ptype: payload.type || 'normal',
-      author: payload.anonymous ? '匿名同学' : String(payload.author || TB.nick() || '匿名同学').slice(0, 24),
+      title: '[建议] ' + type,
+      content: content + (contact ? '\n\n联系方式：' + contact : ''),
+      tag: 'nav-feedback',
+      ptype: 'feedback',
+      author: payload.anonymous ? '匿名同学' : String(TB.nick() || '匿名同学').slice(0, 24),
       anonymous: !!payload.anonymous,
-      vote: payload.vote || null
+      resource: { kind: 'feedback', type: type }
     };
-    if (payload.resource) body.resource = Object.assign({}, payload.resource, { audit: 'pending' });
-    else body.resource = { audit: 'pending' };
-    const rows = await sbFetch('wall_posts', { method: 'POST', body });
+    const rows = await sbFetch('wall_posts', { method: 'POST', body, timeout: 20000 });
     return Array.isArray(rows) ? rows[0] : rows;
-  },
-  async update(id, patch) {
-    await sbFetch('wall_posts?id=eq.' + Number(id), {
-      method: 'PATCH', body: patch, prefer: 'return=minimal'
-    });
-    return true;
-  },
-  async reply(postId, content) {
-    const body = {
-      post_id: Number(postId),
-      author: String(TB.nick() || '匿名同学').slice(0, 24),
-      content: String(content || '').slice(0, 1000),
-      // reply_to 复用为审核状态：pending / approved / rejected；历史数据为 null（视为已通过）
-      reply_to: 'pending'
-    };
-    const rows = await sbFetch('wall_replies', { method: 'POST', body });
-    return Array.isArray(rows) ? rows[0] : rows;
-  },
-  async like(post) {
-    const likes = Math.max(0, Number(post.likes || 0) + 1);
-    await sbFetch('wall_posts?id=eq.' + Number(post.id), {
-      method: 'PATCH', body: { likes }, prefer: 'return=minimal'
-    });
-    return likes;
-  },
-  async view(post) {
-    await sbFetch('wall_posts?id=eq.' + Number(post.id), {
-      method: 'PATCH', body: { views: Math.max(0, Number(post.views || 0) + 1) }, prefer: 'return=minimal'
-    });
-  },
-  async vote(post, index) {
-    const vote = post.vote || {};
-    const tallies = Array.isArray(vote.tallies) ? vote.tallies.slice() : (vote.options || []).map(() => 0);
-    tallies[index] = (tallies[index] || 0) + 1;
-    vote.tallies = tallies;
-    await sbFetch('wall_posts?id=eq.' + Number(post.id), {
-      method: 'PATCH', body: { vote }, prefer: 'return=minimal'
-    });
-    return tallies;
-  },
-  async myPosts(author) {
-    const rows = await sbFetch('wall_posts?author=eq.' + encodeURIComponent(author) +
-      '&tag=' + WALL_EXCLUDE + '&select=*&order=created_at.desc&limit=30');
-    return Array.isArray(rows) ? rows : [];
   }
 };
 
-/* ---------- 小游戏分数榜（复用公共社区，独立 tag 隔离校园墙） ---------- */
+/* ---------- 小游戏分数榜（复用公共社区，独立 tag 与建议反馈隔离） ---------- */
 const GameScore = {
   cache: {},
   at: {},
@@ -614,7 +479,7 @@ const Rank = {
       try {
         await TB.callAsync('addRankRecord', {
           score,
-          user_msg: '校园贡献 · 发帖 ' + (State.data.myPosts || []).length + ' · 回复 ' + (State.data.myReplies || []).length
+          user_msg: '校园贡献 · 收藏 ' + (State.data.favs || []).length + ' · 记账 ' + (State.data.ledger || []).length
         });
         this.lastScore = score;
       } catch { /* 排行榜可能未开启 */ }

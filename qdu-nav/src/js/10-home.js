@@ -7,7 +7,6 @@ function appHref(id) {
     assistant: '#/ai',
     timetable: '#/timetable',
     classroomNav: '#/timetable/rooms',
-    campusWall: '#/wall',
     calendar: '#/timetable/calendar',
     campusNews: '#/notices',
     budget: '#/tool/ledger',
@@ -385,7 +384,7 @@ Pages.home.after = function () {
   const share = $('#home-share');
   if (share) share.onclick = () => TB.share({
     title: '青大导航 · 一个贴吧小应用装下校园服务',
-    desc: '课表、空教室、校园墙、记账、绩点…',
+    desc: '课表、空教室、记账、绩点、问答…',
     img: 'https://iceoftea.github.io/QDU-Nav/logo.png',
     url_query: { target_page: 'home' }
   });

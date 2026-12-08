@@ -7,8 +7,6 @@ let checkinPulledAt = 0;
 Pages.me = function (route) {
   const sub = route.args[0] || '';
   if (sub === 'favs') return meFavsPage();
-  if (sub === 'posts') return mePostsPage();
-  if (sub === 'replies') return meRepliesPage();
   if (sub === 'points') return mePointsPage();
   if (sub === 'report') return meReportPage();
   if (sub === 'settings') return meSettingsPage();
@@ -18,8 +16,6 @@ Pages.me = function (route) {
 Pages.me.after = function (route) {
   const sub = route.args[0] || '';
   if (sub === 'favs') return bindBackOnly();
-  if (sub === 'posts') return bindMePosts();
-  if (sub === 'replies') return bindMeReplies();
   if (sub === 'points') return bindBackOnly();
   if (sub === 'report') return bindMeReport();
   if (sub === 'settings') return meSettingsAfter();
@@ -59,11 +55,11 @@ function meMainPage() {
   const tools = [
     { icon: '🗓️', name: '我的课表', desc: (State.data.myCourses || []).length + ' 条课程', href: '#/timetable', cls: 't-blue' },
     { icon: '⭐', name: '我的收藏', desc: favCount + ' 个收藏', href: '#/me/favs', cls: 't-gold' },
-    { icon: '📝', name: '我的帖子', desc: (State.data.myPosts || []).length + ' 条', href: '#/me/posts', cls: 't-green' },
-    { icon: '💬', name: '我的回复', desc: (State.data.myReplies || []).length + ' 条', href: '#/me/replies', cls: 't-cyan' },
+    { icon: '💡', name: '建议反馈', desc: '只提交给管理员', href: '#/feedback', cls: 't-green' },
     { icon: '🏅', name: '积分明细', desc: '当前 ' + fmtNum(points) + ' 分', href: '#/me/points', cls: 't-orange' },
     { icon: '📊', name: '使用报告', desc: '校园足迹与成就', href: '#/me/report', cls: 't-purple' },
     { icon: '🎮', name: '游戏角', desc: '课间五分钟', href: '#/games', cls: 't-pink' },
+    { icon: '💬', name: '校园问答', desc: '30 个高频问题', href: '#/tool/faq', cls: 't-cyan' },
     { icon: '⚙️', name: '设置', desc: '主题 · 字号 · 数据', href: '#/me/settings', cls: 't-gray' }
   ];
   return navTopbar({
@@ -110,8 +106,8 @@ function meMainPage() {
       '<div class="me-stat-grid">' +
         [
           { n: (State.data.myCourses || []).length, l: '课程', href: '#/timetable' },
-          { n: (State.data.myPosts || []).length, l: '发帖', href: '#/me/posts' },
-          { n: (State.data.myReplies || []).length, l: '回复', href: '#/me/replies' },
+          { n: favCount, l: '收藏', href: '#/me/favs' },
+          { n: (State.data.fbSent || 0), l: '建议', href: '#/feedback' },
           { n: (State.data.ledger || []).length, l: '记账', href: '#/tool/ledger' }
         ].map((x) => '<button data-nav="' + x.href + '"><b>' + x.n + '</b><span>' + x.l + '</span></button>').join('') +
       '</div>' +
@@ -135,7 +131,7 @@ function meMainPage() {
             '<span class="tiny muted">30 个高频问题</span></span><span class="menu-arrow">›</span></button>' +
           '<button class="menu-item" style="width:100%;text-align:left" data-nav="#/about"><span class="menu-ico">ℹ️</span>' +
             '<span style="flex:1"><span style="display:block;font-size:13px;font-weight:600">关于青大导航</span>' +
-            '<span class="tiny muted">v1.17.0 · 数据来源与致谢</span></span><span class="menu-arrow">›</span></button>' +
+            '<span class="tiny muted">v1.18.0 · 数据来源与致谢</span></span><span class="menu-arrow">›</span></button>' +
         '</div></div>' +
 
       '<div class="me-sync-line"><span class="ms-dot ' + (State.data.cloudError ? 'err' : (State.data.cloudSynced ? 'ok' : '')) + '"></span>' +
@@ -147,7 +143,7 @@ function meMainPage() {
         '<button class="btn btn-sm btn-soft" style="flex:1" id="me-invite">邀请好友</button>' +
         '<button class="btn btn-sm" style="flex:0 0 58px" id="me-about" aria-label="关于">ℹ️</button>' +
       '</div>' +
-      '<div class="tiny muted center" style="padding:20px 0 12px;line-height:1.8">青大导航 · 贴吧小应用 v1.17.0<br>' +
+      '<div class="tiny muted center" style="padding:20px 0 12px;line-height:1.8">青大导航 · 贴吧小应用 v1.18.0<br>' +
         '数据本地优先 · 云端仅保存你的个人设置与内容</div>' +
     '</div>';
 }
@@ -275,7 +271,7 @@ function meMainAfter() {
   const share = $('#me-share');
   if (share) share.onclick = () => TB.share({
     title: '青大导航 · 一个贴吧小应用装下校园服务',
-    desc: '课表、空教室、校园墙、记账、绩点…',
+    desc: '课表、空教室、记账、绩点、问答…',
     img: 'https://iceoftea.github.io/QDU-Nav/logo.png',
     url_query: { target_page: 'home' }
   });
@@ -339,68 +335,12 @@ function meFavsPage() {
     '</div>';
 }
 
-/* ---------- 我的帖子 ---------- */
-function mePostsPage() {
-  const list = (State.data.myPosts || []).slice().sort((a, b) => b.ts - a.ts);
-  return toolTop('我的帖子', list.length + ' 条') +
-    '<div class="page" style="padding-top:4px">' +
-      (list.length ? '<div class="card card-flat" style="padding:2px 14px;margin-top:8px">' + list.map((p) => (
-        '<button class="list-item" style="width:100%;text-align:left" data-my-post="' + escAttr(p.id) + '">' +
-          '<div class="list-main"><div class="list-title" style="font-size:13px">' + esc(p.title || '无标题') +
-            (p.audit === 'pending' ? '<span class="tag tag-gold" style="margin-left:6px;font-size:9px">审核中</span>' : '') + '</div>' +
-          '<div class="list-desc">' + esc(String(p.text || '').slice(0, 60)) + '</div>' +
-          '<div class="tiny muted" style="margin-top:4px">' + timeAgo(p.ts) + (p.audit === 'pending' ? ' · 审核通过后公开' : '') + '</div></div>' +
-          '<span class="menu-arrow">›</span></button>'
-      )).join('') + '</div>' : '<div class="card" style="margin-top:14px;text-align:center;padding:28px 18px">' +
-        '<div style="font-size:38px">📝</div><div style="font-size:14px;font-weight:700;margin-top:8px">还没有发过帖子</div>' +
-        '<div class="small muted" style="margin-top:4px">求助、失物、二手、吐槽，都可以</div>' +
-        '<button class="btn btn-primary" style="margin-top:14px" data-nav="#/wall">去校园墙</button></div>') +
-      '<div class="tiny muted center" style="padding:18px 0">这里只记录本机发布过的帖子<br>完整帖子内容以校园墙为准</div>' +
-    '</div>';
-}
-
-function bindMePosts() {
-  $$('[data-my-post]').forEach((btn) => {
-    btn.onclick = () => Router.go('#/wall/' + btn.getAttribute('data-my-post'));
-  });
-}
-
-/* ---------- 我的回复 ---------- */
-function meRepliesPage() {
-  const list = (State.data.myReplies || []).slice().sort((a, b) => b.ts - a.ts);
-  return toolTop('我的回复', list.length + ' 条') +
-    '<div class="page" style="padding-top:4px">' +
-      (list.length ? '<div class="card card-flat" style="padding:2px 14px;margin-top:8px">' + list.map((r) => (
-        '<button class="list-item" style="width:100%;text-align:left" data-my-reply="' + escAttr(r.postId) + '">' +
-          '<div class="list-main"><div class="list-title" style="font-size:12px;line-height:1.6">' + esc(String(r.text || '').slice(0, 80)) + '</div>' +
-          '<div class="tiny muted" style="margin-top:4px">' + timeAgo(r.ts) + ' · 点击查看原帖</div></div>' +
-          '<span class="menu-arrow">›</span></button>'
-      )).join('') + '</div>' : '<div class="card" style="margin-top:14px;text-align:center;padding:28px 18px">' +
-        '<div style="font-size:38px">💬</div><div style="font-size:14px;font-weight:700;margin-top:8px">还没有回复过</div>' +
-        '<div class="small muted" style="margin-top:4px">去校园墙帮同学解答问题吧</div>' +
-        '<button class="btn btn-primary" style="margin-top:14px" data-nav="#/wall">去逛逛</button></div>') +
-      '<div class="tiny muted center" style="padding:18px 0">本机记录最近 50 条回复</div>' +
-    '</div>';
-}
-
-function bindMeReplies() {
-  $$('[data-my-reply]').forEach((btn) => {
-    btn.onclick = () => {
-      const id = btn.getAttribute('data-my-reply');
-      if (id && id !== 'undefined') Router.go('#/wall/' + id);
-      else Router.go('#/wall');
-    };
-  });
-}
-
 /* ---------- 积分明细 ---------- */
 function mePointsPage() {
   const log = (State.data.pointLog || []).slice(0, 50);
   const rules = [
     ['每日签到', '+2', '连续 3/7/30 天额外加分'],
-    ['发布校园墙', '+5', '每日上限 3 次'],
-    ['回复帖子', '+2', '每日上限 5 次'],
-    ['点赞 / 投票', '+1', '每日上限 5 次'],
+    ['提交建议', '+3', '每日上限 1 次'],
     ['答题', '+1/题', '每日上限 5 分'],
     ['使用工具', '+1~2', '每日上限 5 次']
   ];
@@ -449,8 +389,8 @@ function meReportPage() {
   const ach = [
     { icon: '📅', name: '初次签到', got: !!State.data.lastSign, desc: '完成第一次签到' },
     { icon: '🔥', name: '连续 3 天', got: (State.data.streak || 0) >= 3, desc: '连续签到 3 天' },
-    { icon: '📝', name: '第一帖', got: (State.data.myPosts || []).length > 0, desc: '在校园墙发过帖' },
-    { icon: '💬', name: '热心回复', got: (State.data.myReplies || []).length >= 5, desc: '回复过 5 条帖子' },
+    { icon: '💡', name: '建议反馈', got: (Number(State.data.fbSent) || 0) > 0, desc: '提交过建议' },
+    { icon: '🔥', name: '连续 7 天', got: (State.data.streak || 0) >= 7, desc: '连续签到 7 天' },
     { icon: '🧮', name: '记账达人', got: ledger.length >= 20, desc: '记录 20 笔收支' },
     { icon: '🎯', name: '校史满分', got: (Number(State.data.quizBest) || 0) >= 10, desc: '答题拿到 10 分' },
     { icon: '📈', name: '绩点选手', got: (State.data.gpa || []).length >= 5, desc: '录入 5 门成绩' },
@@ -466,8 +406,8 @@ function meReportPage() {
         '<div class="tiny" style="opacity:.72;margin-top:4px">' + days + ' 天校园足迹 · ' + fmtNum(State.data.points) + ' 贡献积分</div>' +
         '<div class="hero-mini" style="margin-top:14px">' +
           '<div class="m"><b>' + (State.data.myCourses || []).length + '</b><span>收藏课程</span></div>' +
-          '<div class="m"><b>' + (State.data.myPosts || []).length + '</b><span>发帖</span></div>' +
-          '<div class="m"><b>' + (State.data.myReplies || []).length + '</b><span>回复</span></div>' +
+          '<div class="m"><b>' + (State.data.favs || []).length + '</b><span>收藏</span></div>' +
+          '<div class="m"><b>' + (State.data.ledger || []).length + '</b><span>记账</span></div>' +
           '<div class="m"><b>' + (Number(State.data.quizBest) || 0) + '</b><span>答题最佳</span></div>' +
         '</div>' +
       '</div>' +
@@ -508,8 +448,8 @@ function bindMeReport() {
   const share = $('#report-share');
   if (share) share.onclick = () => {
     const text = '我在青大导航的第 ' + (State.data.points || 0) + ' 分贡献：\n' +
-      '课程 ' + (State.data.myCourses || []).length + ' 条 · 发帖 ' + (State.data.myPosts || []).length +
-      ' · 回复 ' + (State.data.myReplies || []).length + ' · 答题最佳 ' + (Number(State.data.quizBest) || 0) + ' 分\n' +
+      '收藏课程 ' + (State.data.myCourses || []).length + ' 条 · 收藏 ' + (State.data.favs || []).length +
+      ' · 记账 ' + (State.data.ledger || []).length + ' 笔 · 答题最佳 ' + (Number(State.data.quizBest) || 0) + ' 分\n' +
       '—— 青大导航 · 贴吧小应用';
     copyText(text);
   };
@@ -560,10 +500,10 @@ function meSettingsPage() {
 
       '<div class="card card-flat" style="margin-top:16px"><div class="tiny muted" style="line-height:1.9">' +
         '· 收藏、账本、成绩、体测记录默认只保存在本机；登录贴吧后自动同步到你的贴吧云空间。<br>' +
-        '· 校园墙内容会公开显示，请勿发布隐私信息。<br>' +
-        '· 清空本机数据不会删除已发布的校园墙帖子。' +
+        '· 建议反馈只提交给管理员，不会在应用内公开展示。<br>' +
+        '· 清空本机数据不会删除已提交的建议。' +
       '</div></div>' +
-      '<div class="tiny muted center" style="padding:18px 0">青大导航 v1.17.0 · Build ' + String(DATA.gen || '').replace(/-/g, '') + '</div>' +
+      '<div class="tiny muted center" style="padding:18px 0">青大导航 v1.18.0 · Build ' + String(DATA.gen || '').replace(/-/g, '') + '</div>' +
     '</div>';
 }
 

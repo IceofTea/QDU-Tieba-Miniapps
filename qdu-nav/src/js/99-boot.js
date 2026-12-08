@@ -26,8 +26,7 @@
     if (!location.hash && params.target_page) {
       const page = String(params.target_page).replace(/[^a-z]/gi, '');
       let target = '#/home';
-      if (page === 'wall' && params.post) target = '#/wall/' + encodeURIComponent(params.post);
-      else if (['home', 'timetable', 'wall', 'tools', 'me'].indexOf(page) >= 0) target = '#/' + page;
+      if (['home', 'timetable', 'feedback', 'tools', 'me'].indexOf(page) >= 0) target = '#/' + page;
       else if (page === 'eat') target = '#/tool/eat';
       else if (page === 'gpa') target = '#/tool/gpa';
       else if (page === 'ledger') target = '#/tool/ledger';
@@ -56,9 +55,6 @@
 
   // 访问统计（失败静默）
   try { Counter.hit('qdu-nav'); } catch { /* noop */ }
-
-  // 校园墙连接预热：首次访问 Supabase 可能较慢，提前建立连接
-  setTimeout(() => { try { Wall.warmup(); } catch { /* noop */ } }, 1500);
 
   // 端内拉取云端状态
   if (TB.isInApp) {

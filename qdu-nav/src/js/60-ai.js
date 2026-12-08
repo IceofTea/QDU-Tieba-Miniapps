@@ -224,7 +224,7 @@ async function aiSend(q, image) {
       : '当前没有连接贴吧 AI 能力。\n请在贴吧 App 内打开小应用后重试；也可以先问我「今天有什么课」「哪里有空的教室」「还有多久放假」。';
     State.data.chat = (State.data.chat || []).concat([{
       id: uid(), role: 'ai', text: fallback,
-      links: local ? (local.links || []) : [{ label: '去校园墙', href: '#/wall' }, { label: '常见问题', href: '#/tool/faq' }],
+      links: local ? (local.links || []) : [{ label: '提建议', href: '#/feedback' }, { label: '常见问题', href: '#/tool/faq' }],
       source: local ? (local.source || '本地查询') : '',
       ts: Date.now()
     }]).slice(-40);
@@ -238,8 +238,8 @@ async function aiSend(q, image) {
   if (count.n >= 100) {
     await sleep(200);
     State.data.chat = (State.data.chat || []).concat([{
-      id: uid(), role: 'ai', text: '今天的 AI 问答次数（100 次）已经用完啦，明天再来。你也可以先看看常见问题，或去校园墙问问同学。',
-      links: [{ label: '校园问答', href: '#/tool/faq' }, { label: '校园墙', href: '#/wall' }], ts: Date.now()
+      id: uid(), role: 'ai', text: '今天的 AI 问答次数（100 次）已经用完啦，明天再来。你也可以先看看常见问题，或提交建议告诉管理员。',
+      links: [{ label: '校园问答', href: '#/tool/faq' }, { label: '提建议', href: '#/feedback' }], ts: Date.now()
     }]).slice(-40);
     State.save();
     redrawNow();
@@ -273,7 +273,7 @@ async function aiSend(q, image) {
         : 'AI 暂时没有响应（' + why + '）。你可以稍后再试，或先看看常见问题。');
     State.data.chat = (State.data.chat || []).concat([{
       id: uid(), role: 'ai', text,
-      links: local ? (local.links || []) : [{ label: '常见问题', href: '#/tool/faq' }, { label: '校园墙', href: '#/wall' }],
+      links: local ? (local.links || []) : [{ label: '常见问题', href: '#/tool/faq' }, { label: '提建议', href: '#/feedback' }],
       source: local ? (local.source || '本地查询') : '',
       ts: Date.now()
     }]).slice(-40);
@@ -316,8 +316,8 @@ function aiLocalAnswer(q) {
     const list = myCourseRows().filter((c) => c.d === day && courseActive(c, week)).sort((a, b) => a.s - b.s);
     if (!list.length) {
       return {
-        text: '今天是' + weekdayName(day) + '，第 ' + week + ' 教学周，你没有课。可以去空教室自习，或者去校园墙逛逛。',
-        links: [{ label: '找空教室', href: '#/timetable/rooms' }, { label: '校园墙', href: '#/wall' }]
+        text: '今天是' + weekdayName(day) + '，第 ' + week + ' 教学周，你没有课。可以去空教室自习，或者提交建议告诉管理员。',
+        links: [{ label: '找空教室', href: '#/timetable/rooms' }, { label: '提建议', href: '#/feedback' }]
       };
     }
     const lines = list.map((c) => '· ' + c.s + '-' + c.e + ' 节 ' + c.c + '（' + (c.r || '教室待定') + '）').join('\n');

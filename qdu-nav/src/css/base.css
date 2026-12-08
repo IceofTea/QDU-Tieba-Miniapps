@@ -1580,45 +1580,6 @@ body.dark .stat-kpi, body.dark .stat-panel { background: var(--paper-2); }
 .lg-course { width: 9px; height: 9px; border-radius: 3px; background: var(--brand); }
 .lg-today { width: 9px; height: 9px; border-radius: 3px; background: rgba(27, 102, 201, .15); border: 1px solid var(--brand); }
 
-/* ============================================================
-   校园互助墙
-   ============================================================ */
-.wall-loading-tip {
-  display: flex; align-items: center; justify-content: center; gap: 7px;
-  padding: 10px 0 12px; font-size: 10.5px; color: var(--ink-3);
-}
-.wall-dot {
-  width: 7px; height: 7px; border-radius: 50%; background: var(--brand);
-  animation: wallPulse 1.1s ease-in-out infinite;
-}
-@keyframes wallPulse { 0%, 100% { opacity: .25; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } }
-.wall-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }.wall-kind {
-  position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start;
-  gap: 2px; padding: 12px; border-radius: 14px; border: 1px solid var(--line);
-  background: var(--paper-2); text-align: left;
-}
-.wall-kind::after { content: ""; position: absolute; right: -16px; bottom: -16px; width: 60px; height: 60px; border-radius: 50%; background: var(--wk); opacity: .08; }
-.wall-kind.active { border-color: var(--wk); background: linear-gradient(135deg, var(--paper-2), var(--paper-3)); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
-.wk-ico { font-size: 19px; }
-.wk-name { font-size: 12px; font-weight: 800; color: var(--wk); }
-.wk-desc { font-size: 8.5px; color: var(--ink-3); }
-.wall-purpose { margin-top: 9px; padding: 8px 10px; border-radius: 9px; background: var(--brand-soft); font-size: 9.5px; color: var(--brand-ink); line-height: 1.5; }
-.wall-filter-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-.wall-status-select { flex: 0 0 104px; font-size: 11px; height: 34px; padding: 0 8px; }
-.wall-card.is-done { opacity: .72; }
-.wall-open { font-size: 9px; padding: 2px 7px; border-radius: 999px; background: rgba(22, 163, 74, .12); color: #15803d; font-weight: 700; }
-.wall-done { font-size: 9px; padding: 2px 7px; border-radius: 999px; background: var(--paper-3); color: var(--ink-3); font-weight: 700; }
-.wall-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
-.wall-chips span { font-size: 9px; padding: 2px 7px; border-radius: 6px; background: var(--paper-3); color: var(--ink-2); }
-.wall-info { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--paper-3); display: flex; flex-direction: column; gap: 6px; }
-.wi-row { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; }
-.wi-row span { color: var(--ink-3); flex: 0 0 auto; }
-.wi-row b { text-align: right; font-weight: 600; word-break: break-all; }
-.wi-contact { align-self: flex-start; margin-top: 2px; }
-.wall-kind-picker { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-.wall-kind-mini { padding: 9px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); font-size: 11px; font-weight: 700; color: var(--ink-2); text-align: left; }
-.wall-kind-mini.active { border-color: var(--wk); background: var(--paper-2); color: var(--wk); box-shadow: inset 0 0 0 1px var(--wk); }
-
 /* 深色模式补充 */
 body.dark .me-stat-grid, body.dark .me-tool, body.dark .me-sync-line { background: var(--paper-2); }
 body.dark .cal-ring::before { background: var(--paper-2); }
@@ -1627,7 +1588,6 @@ body.dark .game-hero.is-feature { background: linear-gradient(135deg, #1e3a5f, #
 body.dark .adv-scene, body.dark .leader-qcard { background: var(--paper-2); }
 body.dark .g2048-cell { background: rgba(255,255,255,.08); }
 body.dark .g2048-cell.is-empty { background: rgba(255,255,255,.04); }
-body.dark .wall-info { background: var(--paper-3); }
 body.dark .guess-hero { background: linear-gradient(135deg, #3b2f0b, #4a3a0d); }
 
 @media (max-width: 350px) {

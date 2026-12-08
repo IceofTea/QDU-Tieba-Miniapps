@@ -379,7 +379,7 @@ async function prepareNavData() {
   const appsData = await load('apps');
 
   const featuredIds = [
-    'assistant', 'timetable', 'classroomNav', 'campusWall', 'campusNews', 'calendar',
+    'assistant', 'timetable', 'classroomNav', 'campusNews', 'calendar',
     'budget', 'gpa', 'whatToEat', 'canteen', 'officialSites', 'physicalTest', 'quiz', 'buildingGallery'
   ];
   const apps = (appsData.apps || []).filter((x) => featuredIds.includes(x.id)).map((x) => ({

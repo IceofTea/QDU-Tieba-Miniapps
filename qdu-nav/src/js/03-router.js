@@ -36,17 +36,17 @@ const Router = {
 const TABS = [
   { id: 'home', name: '首页', icon: 'home' },
   { id: 'timetable', name: '课表', icon: 'calendar' },
-  { id: 'wall', name: '校园墙', icon: 'chat' },
+  { id: 'feedback', name: '建议', icon: 'chat' },
   { id: 'tools', name: '工具', icon: 'wrench' },
   { id: 'me', name: '我的', icon: 'user' }
 ];
-const TAB_PAGES = ['home', 'timetable', 'wall', 'tools', 'me'];
+const TAB_PAGES = ['home', 'timetable', 'feedback', 'tools', 'me'];
 
 function renderTabbar(active, route) {
   const el = $('#tabbar');
   if (!el) return;
   const isDetail = route && route.args && route.args.length && (
-    route.name === 'wall' || route.name === 'me' ||
+    route.name === 'me' ||
     (route.name === 'timetable' && route.args[0] !== 'my')
   );
   if (TAB_PAGES.indexOf(active) < 0 || isDetail) {
