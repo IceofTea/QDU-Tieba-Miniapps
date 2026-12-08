@@ -17,7 +17,7 @@
 | 类目 | 游戏 / 校园 / 文字冒险 |
 | 图标 | `assets/icon-1024.png`，1:1，204 KB，≤300 KB |
 | 海报 | `assets/poster-1200x1600.jpg`，3:4，158 KB，≤1 MB |
-| 版本 | 1.1.7 |
+| 版本 | 1.1.4 |
 | 分享图 | `https://iceoftea.github.io/QDU-Nav/adventure-icon.png` |
 
 简介备选（均 ≤20 字）：

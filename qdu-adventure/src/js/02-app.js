@@ -21,7 +21,7 @@
   var CLASSIC_TOTAL = CLASSIC_IDS.length
   var TOTAL_ENDING = ENDING_TOTAL + CLASSIC_TOTAL
   var LEGEND_TOTAL = Number(STATS.legends) || 10
-  var VERSION = '1.1.7'
+  var VERSION = '1.1.4'
   var SHARE_IMG = 'https://iceoftea.github.io/QDU-Nav/adventure-icon.png'
 
   var K = {
@@ -914,18 +914,18 @@
 
     return brandRow() +
       '<section class="hero">' +
-        '<div class="hero-kicker">QDU SIMULATOR · 2026</div>' +
-        '<h1>你的四年，<br><em>不止一个答案。</em></h1>' +
-        '<p>14 个专业、真实生活费与奖学金、临床五年制、贴吧线、校易行与 AI 时间线；还有经典版四章冒险。每一次选择，都会在毕业那天回响。</p>' +
+        '<div class="hero-kicker">青岛大学 · 四年生活模拟</div>' +
+        '<h1>从金家岭的早八，<br><em>到浮山的晚风。</em></h1>' +
+        '<p>四十个月，一笔一笔算生活费，一次一次做选择。你会遇见封校、网课、军训、四六级、毕业照，也会遇见几个真正记得住的人。</p>' +
         '<div class="hero-actions">' +
           '<button class="a-btn primary" data-act="start-new">开始新的一局</button>' +
           '<button class="a-btn ghost" data-act="go-classic">经典版 · 12 结局</button>' +
           '<button class="a-btn ghost" data-act="continue">' + (state && state.started ? '继续上次' : '第一局') + '</button>' +
         '</div>' +
         '<div class="hero-stats">' +
-          '<div class="hero-stat"><b>' + TOTAL_ENDING + '</b><span>结局图鉴</span></div>' +
-          '<div class="hero-stat"><b>' + (STATS.majors || 14) + '</b><span>专业路线</span></div>' +
-          '<div class="hero-stat"><b>6</b><span>攀比榜单</span></div>' +
+          '<div class="hero-stat"><b>40</b><span>个月的大学生活</span></div>' +
+          '<div class="hero-stat"><b>' + (STATS.majors || 14) + '</b><span>个专业开局</span></div>' +
+          '<div class="hero-stat"><b>' + TOTAL_ENDING + '</b><span>个结局收录</span></div>' +
         '</div>' +
       '</section>' +
       feedbackBanner() +
@@ -939,7 +939,7 @@
         '<div class="section-head"><h2>你的图鉴</h2><span>' + unlocked + ' / ' + TOTAL_ENDING + ' 个结局</span></div>' +
         '<div class="progress-card">' + ring(pct) +
           '<div class="progress-main"><b>完成度 ' + completion + '%</b>' +
-            '<p>完整版 58 个结局 + 经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个；结局与校园传说都会计入完成度。用修改器完成的局不计入榜单，但仍会收进图鉴。</p>' +
+            '<p>完整版 ' + ENDING_TOTAL + ' 个结局 + 经典版 ' + CLASSIC_TOTAL + ' 个结局，共 ' + TOTAL_ENDING + ' 个；结局与校园传说都会计入完成度。用修改器完成的局不计入榜单，但仍会收进图鉴。</p>' +
             '<div class="progress-chips">' +
               '<span class="progress-chip">毕业 <b>' + (groups.graduate || 0) + '</b></span>' +
               '<span class="progress-chip">彩蛋 <b>' + (groups.egg || 0) + '</b></span>' +
@@ -959,12 +959,12 @@
         '<div class="card" id="home-rank"><div class="rank-empty"><b>榜单加载中…</b>看看同学们走到了哪里。</div></div>' +
       '</section>' +
       '<section class="section">' +
-        '<div class="section-head"><h2>这一局有什么</h2><span>月度模拟</span></div>' +
+        '<div class="section-head"><h2>四年里，你会遇见</h2><span>不是功能清单</span></div>' +
         '<div class="feature-grid">' +
-          '<div class="feature-card"><div class="fc-icon">🩺</div><b>临床五年制</b><span>大五轮转、夜班、家属谈话、规培与考研</span></div>' +
-          '<div class="feature-card"><div class="fc-icon">🤖</div><b>AI 时间线</b><span>2022 ChatGPT、2025 Agent、2026 落地</span></div>' +
-          '<div class="feature-card"><div class="fc-icon">📣</div><b>贴吧线</b><span>小吧、吧主、删帖、聚餐与校园绯闻</span></div>' +
-          '<div class="feature-card"><div class="fc-icon">🍚</div><b>真实经济</b><span>食堂 28 元/天、助学贷款、奖学金、查寝与校易行</span></div>' +
+          '<div class="feature-card"><div class="fc-icon">🍚</div><b>每个月怎么过</b><span>食堂、外卖、兼职、社交，钱和精力都要自己安排</span></div>' +
+          '<div class="feature-card"><div class="fc-icon">🧭</div><b>你想成为谁</b><span>保研、考研、就业、摆烂，每条路都有代价</span></div>' +
+          '<div class="feature-card"><div class="fc-icon">📸</div><b>谁陪你毕业</b><span>室友、朋友、家人、对象，关系会在毕业照那天给出答案</span></div>' +
+          '<div class="feature-card"><div class="fc-icon">🌊</div><b>青岛的四年</b><span>封校、核酸、海军节、校园跑，真实时间线会找上你</span></div>' +
         '</div>' +
       '</section>' +
       '<div class="rank-foot">非官方校园同人作品 · 故事纯属虚构 · 结局与榜单仅供娱乐</div>'
@@ -997,29 +997,47 @@
     classicGot.forEach(function (id) { got['classic:' + id] = true })
     var totalGot = meta.endings.length + classicGot.length
     var pct = Math.round(totalGot / TOTAL_ENDING * 100)
+    var all = ENDINGS.concat(CLASSIC_IDS.map(function (id) { return classicEndingMeta(id) }))
     var filters = [{ id: 'all', label: '全部' }]
       .concat(GROUPS.map(function (g) { return { id: g.id, label: g.label } }))
       .concat([{ id: 'classic', label: '经典版' }])
-    var list = ENDINGS.concat(CLASSIC_IDS.map(function (id) { return classicEndingMeta(id) }))
-    var filtered = list.filter(function (e) { return App.bookFilter === 'all' || e.group === App.bookFilter })
-    var cards = filtered.map(function (e) {
+    var counts = {}
+    var gotCounts = {}
+    all.forEach(function (e) {
+      counts[e.group] = (counts[e.group] || 0) + 1
+      if (got[e.id]) gotCounts[e.group] = (gotCounts[e.group] || 0) + 1
+    })
+    var filtered = all.filter(function (e) { return App.bookFilter === 'all' || e.group === App.bookFilter })
+    var cards = filtered.map(function (e, i) {
       var unlocked = !!got[e.id]
       return '<button class="ending-card ' + (unlocked ? 'unlocked' : 'locked') + '" data-ending="' + esc(e.id) + '" data-group="' + esc(e.group) + '">' +
-        '<div class="ec-top"><span class="ec-emoji">' + (unlocked ? esc(e.emoji || '✨') : '🔒') + '</span>' +
+        '<div class="ec-top"><span class="ec-no">NO.' + ('0' + (i + 1)).slice(-2) + '</span>' +
         '<span class="ec-group">' + esc(groupLabel(e.group)) + '</span></div>' +
-        '<b>' + (unlocked ? esc(e.title) : '???') + '</b>' +
-        '<p>' + (unlocked ? esc(e.hint || '已解锁') : '继续游玩解锁') + '</p>' +
+        '<div class="ec-head"><span class="ec-emoji">' + (unlocked ? esc(e.emoji || '✨') : '🔒') + '</span>' +
+        '<b>' + (unlocked ? esc(e.title) : '未解锁') + '</b></div>' +
+        '<p>' + (unlocked ? esc(e.desc || e.hint || '已解锁') : esc(e.hint || '继续游玩解锁')) + '</p>' +
+        '<div class="ec-foot">' + (unlocked ? '已收录 · 点击回看' : '还差一次选择') + '</div>' +
         '</button>'
     }).join('')
+    var groupChips = GROUPS.map(function (g) {
+      return '<span class="book-stat"><i>' + (gotCounts[g.id] || 0) + '</i> / ' + (counts[g.id] || 0) + ' ' + esc(g.label) + '</span>'
+    }).join('') + '<span class="book-stat legend"><i>' + meta.legends.length + '</i> / ' + LEGEND_TOTAL + ' 校园传说</span>'
     return brandRow() +
-      '<h1 class="page-title">结局图鉴</h1>' +
-      '<p class="page-sub">已解锁 ' + totalGot + ' / ' + TOTAL_ENDING + ' 个结局 · ' + meta.legends.length + ' / ' + LEGEND_TOTAL + ' 条校园传说</p>' +
-      '<div class="book-summary">' + ring(pct, 64) +
-        '<div class="book-summary-main"><b>完成度 ' + calcCompletion(totalGot, meta.legends.length) + '%</b>' +
-        '<span>结局 ' + totalGot + ' · 传说 ' + meta.legends.length + ' · 已游玩 ' + meta.runs + ' 局</span></div>' +
+      '<div class="book-hero">' +
+        '<div class="bh-mark">📖</div>' +
+        '<div class="bh-main">' +
+          '<span class="bh-kicker">QDU · ENDING COLLECTION</span>' +
+          '<b class="bh-title">结局图鉴</b>' +
+          '<p>每一个结局，都是你在青大可能走成的一种人生。没解锁的卡背里，也藏着一条你还没走过的路。</p>' +
+          '<div class="bh-progress"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
+          '<span class="bh-note">已解锁 ' + totalGot + ' / ' + TOTAL_ENDING + ' 个结局 · 已游玩 ' + meta.runs + ' 局 · 完成度 ' + calcCompletion(totalGot, meta.legends.length) + '%</span>' +
+        '</div>' +
+        ring(pct, 72) +
       '</div>' +
+      '<div class="book-stats">' + groupChips + '</div>' +
       '<div class="chips">' + filters.map(function (f) {
-        return '<button class="chip ' + (App.bookFilter === f.id ? 'active' : '') + '" data-act="book-filter" data-filter="' + esc(f.id) + '">' + esc(f.label) + '</button>'
+        var n = f.id === 'all' ? all.length : (counts[f.id] || 0)
+        return '<button class="chip ' + (App.bookFilter === f.id ? 'active' : '') + '" data-act="book-filter" data-filter="' + esc(f.id) + '">' + esc(f.label) + '<em>' + n + '</em></button>'
       }).join('') + '</div>' +
       '<div class="ending-grid">' + cards + '</div>' +
       '<div class="rank-foot">未解锁的结局只显示线索，不剧透正文。换一个专业、年级或选择，也许会遇见它。经典版 12 个结局与网站简单版同源，可在首页「经典版」进入。</div>'
@@ -1379,14 +1397,14 @@
     openModal(
       '<h3>青大模拟器</h3>' +
       '<p class="modal-sub">版本 ' + VERSION + ' · 独立贴吧小应用</p>' +
-      '<p>一款以青岛大学为背景的文字冒险。14 个专业、临床医学五年制、计算机 AI 时间线、纺织升学考公、贴吧线、张雪峰 2026 热点、大坑烧烤、完整版 58 个结局，外加经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个结局与延长路线。</p>' +
-      '<p>结局页有七轴雷达图、生活费结余、称号徽章与四年侧写。保研 / 考研本校 / 直博可以继续读研读博，每一阶段都能选择继续或就此结局。</p>' +
+      '<p>一款以青岛大学为背景的四年生活模拟。你会在金家岭和浮山之间搬一次宿舍，经历封校、网课、海军节、外卖商战、校园跑停摆与恢复；每个月安排生活费，每个学期等一张成绩单。</p>' +
+      '<p>结局不只取决于成绩，也取决于毕业照那天谁还站在你身边。共 ' + TOTAL_ENDING + ' 个结局（含经典版 12 个），配七轴雷达图、毕业去向与起薪、四年账单；保研 / 考研本校 / 直博还能继续读研读博。</p>' +
       '<div class="ending-hint">非官方校园同人作品，与青岛大学官方无关。故事纯属虚构，数据与榜单仅供娱乐。</div>' +
       '<div class="modal-actions"><button class="a-btn primary" data-act="close-modal">知道了</button></div>'
     )
   }
   function shareApp() {
-    var text = '我在《青大模拟器》里走完了四年：完整版 58 个结局 + 经典版 12 个结局，14 个专业、临床五年制、贴吧线。来贴吧小应用，看看你的四年会通向哪里。'
+    var text = '我在《青大模拟器》里走完了四年。封校、早八、四六级、毕业照，每一步都做过选择。来看看你的四年会通向哪里。'
     TB.share({
       title: '青大模拟器',
       desc: text.slice(0, 220),
