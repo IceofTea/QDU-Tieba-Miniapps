@@ -316,6 +316,16 @@
     },
     avatar: function () { return (this.user && this.user.user_avatar) || '' },
     userId: function () { return (this.user && this.user.user_id) || '' },
+    refreshUser: function () {
+      if (!this.has('getUserInfo')) return false
+      try {
+        var u = this.sdk.getUserInfo()
+        if (!u || (!u.user_name && !u.user_avatar)) return false
+        var changed = !this.user || this.user.user_name !== u.user_name || this.user.user_avatar !== u.user_avatar
+        this.user = u
+        return changed
+      } catch (e) { return false }
+    },
     haptic: function () { if (this.has('vibrate')) { try { this.sdk.vibrate() } catch (e) { /* noop */ } } },
     share: async function (opts) {
       if (this.has('share')) {
@@ -374,21 +384,31 @@
     }
   }
 
+  function safeAvatar(url) {
+    var u = String(url || '').trim()
+    return /^https?:\/\//i.test(u) ? u.slice(0, 500) : ''
+  }
+
   var GameScore = {
     cache: {},
     at: {},
     async submit(game, score, msg) {
       if (!game || !(Number(score) > 0)) return false
+      // 榜单展示贴吧头像与昵称：发布时把 getUserInfo 的字段一起写进 content
+      var nick = String(TB.nick() || '匿名同学').trim().slice(0, 24) || '匿名同学'
       var body = {
         title: String(game).slice(0, 20),
         content: JSON.stringify({
           game: game,
           score: Math.round(Number(score)),
-          msg: String(msg || '').slice(0, 40)
+          msg: String(msg || '').slice(0, 40),
+          nick: nick,
+          uid: String(TB.userId() || '').slice(0, 64),
+          avatar: safeAvatar(TB.avatar())
         }),
         tag: 'nav-game-score',
         ptype: 'game-score',
-        author: String(TB.nick() || '匿名同学').slice(0, 24),
+        author: nick,
         anonymous: false,
         resource: { game: game, score: Math.round(Number(score)) }
       }
@@ -414,10 +434,19 @@
         if (!o || o.game !== game) return
         var score = Number(o.score) || 0
         if (!score) return
-        var key = String(r.author || '同学')
+        var name = String(o.nick || r.author || '同学').slice(0, 24)
+        var uid = String(o.uid || '').slice(0, 64)
+        var key = uid || name
         var prev = map.get(key)
         if (!prev || score > prev.score) {
-          map.set(key, { name: key, score: score, msg: o.msg || '', created_at: r.created_at })
+          map.set(key, {
+            name: name,
+            uid: uid,
+            avatar: safeAvatar(o.avatar),
+            score: score,
+            msg: o.msg || '',
+            created_at: r.created_at
+          })
         }
       })
       var list = Array.from(map.values()).sort(function (a, b) { return b.score - a.score }).slice(0, 50)
@@ -1086,10 +1115,18 @@
     if (id === 'adventure-kaoyan' || id === 'adventure-baoyan') return '档位分'
     return '结局'
   }
+  function avatarHtml(name, avatar, cls) {
+    var initial = String(name || '同').trim().slice(0, 1) || '同'
+    var url = safeAvatar(avatar)
+    return '<span class="' + (cls || 'rank-avatar') + '">' +
+      (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '') +
+      '<i>' + esc(initial) + '</i></span>'
+  }
   function rankRowHtml(r, i) {
     var cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : ''
     return '<div class="rank-row">' +
       '<div class="rank-no ' + cls + '">' + (i + 1) + '</div>' +
+      avatarHtml(r.name, r.avatar) +
       '<div class="rank-main"><b>' + esc(r.name || '同学') + '</b><span>' + esc(r.msg || '青大模拟器') + '</span></div>' +
       '<div class="rank-score"><b>' + fmt(r.score) + '</b><span>' + rankUnit(App.rankTab) + '</span></div>' +
       '</div>'
@@ -1111,8 +1148,8 @@
         return '<button class="rank-tab ' + (App.rankTab === t.id ? 'active' : '') + '" data-act="rank-tab" data-tab-id="' + esc(t.id) + '">' + esc(t.label) + '</button>'
       }).join('') + '</div>' +
       '<div class="my-rank-card">' +
-        '<div class="mr-icon">🏅</div>' +
-        '<div class="my-rank-main"><b>我的最高 · ' + esc(rankTabLabel(App.rankTab)) + '</b><span id="my-rank-text">等待榜单加载…</span></div>' +
+        avatarHtml(TB.nick(), TB.avatar(), 'rank-avatar mr-avatar') +
+        '<div class="my-rank-main"><b>' + esc(TB.nick()) + '</b><span id="my-rank-text">等待榜单加载…</span></div>' +
         '<div class="my-rank-value"><b id="my-rank-value">' + fmt(myBest) + '</b><span>' + rankUnit(App.rankTab) + '</span></div>' +
       '</div>' +
       '<div class="rank-list" id="rank-list"><div class="rank-empty"><b>榜单加载中…</b>正在从公共社区取回成绩。</div></div>' +
@@ -1147,7 +1184,7 @@
     box.innerHTML = rows.map(function (r, i) { return rankRowHtml(r, i) }).join('')
     var myIndex = -1
     for (var i = 0; i < rows.length; i++) {
-      if (rows[i].name === TB.nick()) { myIndex = i; break }
+      if ((rows[i].uid && rows[i].uid === TB.userId()) || rows[i].name === TB.nick()) { myIndex = i; break }
     }
     var mt = $('#my-rank-text')
     if (mt) mt.textContent = myIndex >= 0 ? '当前第 ' + (myIndex + 1) + ' 名 · ' + rows[myIndex].msg : '暂未进入前 20 · 继续挑战'
@@ -1159,7 +1196,7 @@
     var best = readBest()
     var classicGot = readClassicEndings()
     var totalEndings = meta.endings.length + classicGot.length
-    var avatar = TB.avatar()
+    var avatar = safeAvatar(TB.avatar())
     var completion = Math.max(best.completion, calcCompletion(totalEndings, meta.legends.length))
     var initial = TB.nick().slice(0, 1) || '青'
     return brandRow() +
