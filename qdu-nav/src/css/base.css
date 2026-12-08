@@ -1191,7 +1191,7 @@ body.dark .ts-course { background: rgba(96, 165, 250, .16); color: #bfdcff; }
 .stat-share { margin: 4px 0 18px; }
 body.dark .stat-kpi, body.dark .stat-panel { background: var(--paper-2); }
 
-/* ---------- 悬浮智能体 ---------- */
+/* ---------- 悬浮校园问答 ---------- */
 .fab-ai {
   position: fixed; z-index: 60;
   right: max(16px, calc(50% - 294px));

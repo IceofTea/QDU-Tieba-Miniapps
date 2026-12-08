@@ -394,7 +394,7 @@ Pages.home.after = function () {
     else toast('请在贴吧 App 内邀请好友');
   };
 
-  // 搜索：本地实时过滤应用卡片；回车/执行交给智能体
+  // 搜索：本地实时过滤应用卡片；回车/执行交给校园问答
   const kw = $('#home-kw');
   const goAi = (q) => {
     q = String(q || '').trim();

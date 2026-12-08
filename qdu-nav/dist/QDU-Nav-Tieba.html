@@ -1202,7 +1202,7 @@ body.dark .ts-course { background: rgba(96, 165, 250, .16); color: #bfdcff; }
 .stat-share { margin: 4px 0 18px; }
 body.dark .stat-kpi, body.dark .stat-panel { background: var(--paper-2); }
 
-/* ---------- 悬浮智能体 ---------- */
+/* ---------- 悬浮校园问答 ---------- */
 .fab-ai {
   position: fixed; z-index: 60;
   right: max(16px, calc(50% - 294px));
@@ -3556,7 +3556,7 @@ Pages.home.after = function () {
     else toast('请在贴吧 App 内邀请好友');
   };
 
-  // 搜索：本地实时过滤应用卡片；回车/执行交给智能体
+  // 搜索：本地实时过滤应用卡片；回车/执行交给校园问答
   const kw = $('#home-kw');
   const goAi = (q) => {
     q = String(q || '').trim();
