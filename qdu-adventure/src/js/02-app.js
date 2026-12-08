@@ -21,7 +21,7 @@
   var CLASSIC_TOTAL = CLASSIC_IDS.length
   var TOTAL_ENDING = ENDING_TOTAL + CLASSIC_TOTAL
   var LEGEND_TOTAL = Number(STATS.legends) || 10
-  var VERSION = '1.1.5'
+  var VERSION = '1.1.6'
   var SHARE_IMG = 'https://iceoftea.github.io/QDU-Nav/adventure-icon.png'
 
   var K = {
