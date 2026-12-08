@@ -15,13 +15,13 @@
   var MAJORS = Array.isArray(DATA.majors) ? DATA.majors : []
   var YEARS = Array.isArray(DATA.years) ? DATA.years : []
   var STATS = DATA.stats || {}
-  var ENDING_TOTAL = Number(STATS.endings) || ENDINGS.length || 57
+  var ENDING_TOTAL = Number(STATS.endings) || ENDINGS.length || 58
   var CLASSIC = DATA.classic || null
   var CLASSIC_IDS = CLASSIC && Array.isArray(CLASSIC.ids) ? CLASSIC.ids : []
   var CLASSIC_TOTAL = CLASSIC_IDS.length
   var TOTAL_ENDING = ENDING_TOTAL + CLASSIC_TOTAL
   var LEGEND_TOTAL = Number(STATS.legends) || 10
-  var VERSION = '1.1.6'
+  var VERSION = '1.1.7'
   var SHARE_IMG = 'https://iceoftea.github.io/QDU-Nav/adventure-icon.png'
 
   var K = {
@@ -144,7 +144,10 @@
     return {
       endings: Math.max(0, Number(b.endings) || 0),
       money: Math.max(0, Number(b.money) || 0),
-      completion: Math.max(0, Number(b.completion) || 0)
+      completion: Math.max(0, Number(b.completion) || 0),
+      salary: Math.max(0, Number(b.salary) || 0),
+      kaoyan: Math.max(0, Number(b.kaoyan) || 0),
+      baoyan: Math.max(0, Number(b.baoyan) || 0)
     }
   }
 
@@ -237,6 +240,9 @@
     var meta = readMeta()
     var classicCount = readClassicEndings().length
     if (tab === 'adventure-money') return best.money
+    if (tab === 'adventure-salary') return best.salary
+    if (tab === 'adventure-kaoyan') return best.kaoyan
+    if (tab === 'adventure-baoyan') return best.baoyan
     if (tab === 'adventure-complete') return Math.max(best.completion, calcCompletion(meta.endings.length + classicCount, meta.legends.length))
     return Math.max(best.endings, meta.endings.length + classicCount)
   }
@@ -421,11 +427,19 @@
     }
   }
 
-  function submitScores(endings, money, completion) {
+  function submitScores(endings, money, completion, career) {
     var msg = '结局 ' + endings + '/' + TOTAL_ENDING + ' · 生活费 ' + money + ' · 完成度 ' + completion + '%'
     GameScore.submit('adventure-endings', endings, msg)
     GameScore.submit('adventure-money', Math.max(1, money), msg)
     GameScore.submit('adventure-complete', Math.max(1, completion), msg)
+    if (career) {
+      var salary = Math.max(0, Math.round(Number(career.salary) || 0))
+      var kScore = Math.max(0, Math.round(Number(career.kaoyanScore) || 0))
+      var bScore = Math.max(0, Math.round(Number(career.baoyanScore) || 0))
+      if (salary) GameScore.submit('adventure-salary', salary, '起薪 ¥' + salary + ' · ' + (career.path || '毕业去向'))
+      if (kScore) GameScore.submit('adventure-kaoyan', kScore, '考研 · ' + (career.gradTier || '已上岸') + ' · 起薪 ¥' + salary)
+      if (bScore) GameScore.submit('adventure-baoyan', bScore, '保研 · ' + (career.gradTier || '已上岸') + ' · 起薪 ¥' + salary)
+    }
   }
   function submitNativeRank(endings, money, completion) {
     if (!TB.has('addRankRecord')) return
@@ -567,13 +581,19 @@
       var totalCount = meta.endings.length + classics.length
       var completion = calcCompletion(totalCount, meta.legends.length)
       var money = Math.max(0, Math.round(Number(p.money) || 0))
+      var career = p.career || null
       if (!p.modUsed) {
         var best = readBest()
         best.endings = Math.max(best.endings, totalCount)
         best.money = Math.max(best.money, money)
         best.completion = Math.max(best.completion, completion)
+        if (career) {
+          best.salary = Math.max(best.salary, Math.round(Number(career.salary) || 0))
+          best.kaoyan = Math.max(best.kaoyan, Math.round(Number(career.kaoyanScore) || 0))
+          best.baoyan = Math.max(best.baoyan, Math.round(Number(career.baoyanScore) || 0))
+        }
         writeJson(K.best, best)
-        submitScores(totalCount, money, completion)
+        submitScores(totalCount, money, completion, career)
         submitNativeRank(totalCount, money, completion)
         TB.haptic()
       } else {
@@ -720,7 +740,7 @@
         '<h1>' + esc(e.title) + '</h1>' +
         '<p>' + esc(e.desc) + '</p>' +
         '<div class="classic-attrs">' + ['study', 'social', 'body', 'mind'].map(function (k) { return classicAttrBar(k, attrs[k] || 0) }).join('') + '</div>' +
-        '<div class="classic-tip">这个结局已收录进图鉴。完整版 57 个结局 + 经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个。</div>' +
+        '<div class="classic-tip">这个结局已收录进图鉴。完整版 58 个结局 + 经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个。</div>' +
         '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-restart">再走一遍经典版</button>' +
         '<button class="a-btn ghost block" data-act="go-home">回首页看看图鉴</button></div></div></div>'
     }
@@ -905,7 +925,7 @@
         '<div class="hero-stats">' +
           '<div class="hero-stat"><b>' + TOTAL_ENDING + '</b><span>结局图鉴</span></div>' +
           '<div class="hero-stat"><b>' + (STATS.majors || 14) + '</b><span>专业路线</span></div>' +
-          '<div class="hero-stat"><b>3</b><span>攀比榜单</span></div>' +
+          '<div class="hero-stat"><b>6</b><span>攀比榜单</span></div>' +
         '</div>' +
       '</section>' +
       feedbackBanner() +
@@ -919,7 +939,7 @@
         '<div class="section-head"><h2>你的图鉴</h2><span>' + unlocked + ' / ' + TOTAL_ENDING + ' 个结局</span></div>' +
         '<div class="progress-card">' + ring(pct) +
           '<div class="progress-main"><b>完成度 ' + completion + '%</b>' +
-            '<p>完整版 57 个结局 + 经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个；结局与校园传说都会计入完成度。用修改器完成的局不计入榜单，但仍会收进图鉴。</p>' +
+            '<p>完整版 58 个结局 + 经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个；结局与校园传说都会计入完成度。用修改器完成的局不计入榜单，但仍会收进图鉴。</p>' +
             '<div class="progress-chips">' +
               '<span class="progress-chip">毕业 <b>' + (groups.graduate || 0) + '</b></span>' +
               '<span class="progress-chip">彩蛋 <b>' + (groups.egg || 0) + '</b></span>' +
@@ -1035,11 +1055,16 @@
   function rankTabLabel(id) {
     if (id === 'adventure-money') return '生活费结余'
     if (id === 'adventure-complete') return '完成度'
+    if (id === 'adventure-salary') return '毕业起薪'
+    if (id === 'adventure-kaoyan') return '考研院校'
+    if (id === 'adventure-baoyan') return '保研去向'
     return '结局图鉴'
   }
   function rankUnit(id) {
     if (id === 'adventure-money') return '元'
     if (id === 'adventure-complete') return '%'
+    if (id === 'adventure-salary') return '元/月'
+    if (id === 'adventure-kaoyan' || id === 'adventure-baoyan') return '档位分'
     return '结局'
   }
   function rankRowHtml(r, i) {
@@ -1054,7 +1079,10 @@
     var tabs = [
       { id: 'adventure-endings', label: '结局图鉴' },
       { id: 'adventure-money', label: '生活费结余' },
-      { id: 'adventure-complete', label: '完成度' }
+      { id: 'adventure-complete', label: '完成度' },
+      { id: 'adventure-salary', label: '毕业起薪' },
+      { id: 'adventure-kaoyan', label: '考研院校' },
+      { id: 'adventure-baoyan', label: '保研去向' }
     ]
     var myBest = bestFor(App.rankTab)
     return brandRow() +
@@ -1072,6 +1100,7 @@
       '<button class="a-btn ghost block rank-refresh" data-act="rank-refresh">刷新榜单</button>' +
       '<div class="rank-foot"><b>怎么上榜？</b>走到结局后自动提交，不玩修改器就能参与。<br>' +
       '结局图鉴看解锁数量；生活费结余看毕业时还剩多少；完成度把结局与校园传说一起算。<br>' +
+      '毕业起薪看税前月薪；考研院校和保研去向按 985 / 211 / 本校 / 调剂换算成档位分。<br>' +
       '榜单来自 QDU 公共社区，端内端外都能查看；同分时按提交时间排序。</div>'
   }
 
@@ -1350,14 +1379,14 @@
     openModal(
       '<h3>青大模拟器</h3>' +
       '<p class="modal-sub">版本 ' + VERSION + ' · 独立贴吧小应用</p>' +
-      '<p>一款以青岛大学为背景的文字冒险。14 个专业、临床医学五年制、计算机 AI 时间线、纺织升学考公、贴吧线、张雪峰 2026 热点、大坑烧烤、完整版 57 个结局，外加经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个结局与延长路线。</p>' +
+      '<p>一款以青岛大学为背景的文字冒险。14 个专业、临床医学五年制、计算机 AI 时间线、纺织升学考公、贴吧线、张雪峰 2026 热点、大坑烧烤、完整版 58 个结局，外加经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个结局与延长路线。</p>' +
       '<p>结局页有七轴雷达图、生活费结余、称号徽章与四年侧写。保研 / 考研本校 / 直博可以继续读研读博，每一阶段都能选择继续或就此结局。</p>' +
       '<div class="ending-hint">非官方校园同人作品，与青岛大学官方无关。故事纯属虚构，数据与榜单仅供娱乐。</div>' +
       '<div class="modal-actions"><button class="a-btn primary" data-act="close-modal">知道了</button></div>'
     )
   }
   function shareApp() {
-    var text = '我在《青大模拟器》里走完了四年：完整版 57 个结局 + 经典版 12 个结局，14 个专业、临床五年制、贴吧线。来贴吧小应用，看看你的四年会通向哪里。'
+    var text = '我在《青大模拟器》里走完了四年：完整版 58 个结局 + 经典版 12 个结局，14 个专业、临床五年制、贴吧线。来贴吧小应用，看看你的四年会通向哪里。'
     TB.share({
       title: '青大模拟器',
       desc: text.slice(0, 220),
