@@ -263,7 +263,7 @@ body.in-tieba #stage {
   margin-top: 18px;
 }
 .hero-actions .a-btn.primary { flex: 1 1 100%; }
-.hero-actions .a-btn.ghost { flex: 1 1 calc(50% - 5px); }
+.hero-actions .a-btn.ghost { flex: 1 1 100%; }
 .a-btn {
   border: none;
   border-radius: 12px;
@@ -382,6 +382,49 @@ body.in-tieba #stage {
   white-space: nowrap;
 }
 .resume-arrow { color: var(--mint); font-size: 18px; flex: 0 0 auto; }
+
+/* ---------- 简单版入口 ---------- */
+.simple-section { margin-top: 18px; }
+.simple-entry {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: var(--radius);
+  border: 1px dashed rgba(96, 165, 250, 0.34);
+  background: linear-gradient(120deg, rgba(96, 165, 250, 0.08), rgba(255, 255, 255, 0.02));
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.simple-entry:active { transform: scale(0.985); }
+.se-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  font-size: 20px;
+  background: rgba(96, 165, 250, 0.13);
+}
+.se-main { flex: 1; min-width: 0; }
+.se-main b { display: block; font-size: 13px; }
+.se-main span {
+  display: block;
+  margin-top: 2px;
+  color: var(--sub);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.se-go { flex: 0 0 auto; color: var(--mint); font-size: 11px; font-weight: 800; white-space: nowrap; }
+body.dark .simple-entry {
+  border-color: rgba(96, 165, 250, 0.28);
+  background: linear-gradient(120deg, rgba(96, 165, 250, 0.1), rgba(255, 255, 255, 0.03));
+}
 
 /* ---------- 图鉴进度 ---------- */
 .progress-card {
@@ -1210,7 +1253,7 @@ body.dark #game-view { background: #071426; }
   .hero h1 { font-size: 34px; }
 }
 
-/* ---------- 经典版（四章文字冒险） ---------- */
+/* ---------- 简单版（四章文字冒险） ---------- */
 .classic-wrap { padding-bottom: 26px; }
 .classic-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 12px; flex-wrap: wrap; }
 .classic-badge { font-size: 10px; letter-spacing: .08em; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; background: var(--card); flex: none; white-space: nowrap; }

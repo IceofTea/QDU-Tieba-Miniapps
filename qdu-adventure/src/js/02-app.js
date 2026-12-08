@@ -106,7 +106,7 @@
     ])
   }
   function groupLabel(id) {
-    if (id === 'classic') return '经典版'
+    if (id === 'classic') return '简单版'
     for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].id === id) return GROUPS[i].label
     return '结局'
   }
@@ -151,7 +151,7 @@
     }
   }
 
-  /* ---------- 经典版（网站简单版）数据与存档 ---------- */
+  /* ---------- 简单版（与网站同源）数据与存档 ---------- */
   function clamp(n, min, max) {
     return Math.max(min, Math.min(max, Number(n) || 0))
   }
@@ -166,9 +166,9 @@
       rawId: raw,
       group: 'classic',
       emoji: (n && n.emoji) || '🎒',
-      title: (n && n.title) || '经典版结局',
+      title: (n && n.title) || '简单版结局',
       desc: (n && n.text) || '',
-      hint: '经典版 · 四章通关'
+      hint: '简单版 · 四章通关'
     }
   }
   function readClassicEndings() {
@@ -717,9 +717,9 @@
     document.body.classList.remove('playing')
   }
 
-  /* ---------- 经典版：四章文字冒险（与网站简单版同源） ---------- */
+  /* ---------- 简单版：四章文字冒险（与网站同源） ---------- */
   function enterClassic() {
-    if (!CLASSIC) { toast('经典版资源加载失败'); go('home'); return }
+    if (!CLASSIC) { toast('简单版资源加载失败'); go('home'); return }
     App.classicMounted = true
     App.classicState = readClassicState()
     document.body.classList.add('classic-mode')
@@ -756,23 +756,23 @@
     var st = App.classicState
     if (!st) {
       return '<div class="classic-wrap">' +
-        '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">经典版</span></div>' +
-        '<div class="classic-hero"><div class="ch-ico">🎒</div><h1>经典版 · 四章</h1>' +
-        '<p>4 章、16 个决策节点、12 个结局。和网站简单版同源：学业、社交、体力、心态四项属性，没有复杂预算，专注把大学四年走成一个故事。</p></div>' +
-        '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-start">开始经典版</button>' +
+        '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">简单版</span></div>' +
+        '<div class="classic-hero"><div class="ch-ico">🎒</div><h1>简单版 · 四章</h1>' +
+        '<p>4 章、16 个决策节点、12 个结局。与网站同源：学业、社交、体力、心态四项属性，没有复杂预算，专注把大学四年走成一个故事。</p></div>' +
+        '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-start">开始简单版</button>' +
         '<button class="a-btn ghost block" data-act="go-home">先回首页</button></div></div>'
     }
     if (st.done) {
       var e = classicEndingMeta(st.ending)
       var attrs = st.attrs || {}
       return '<div class="classic-wrap">' +
-        '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">经典版 · 结局</span></div>' +
+        '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">简单版 · 结局</span></div>' +
         '<div class="classic-ending"><div class="ce-emoji">' + esc(e.emoji) + '</div>' +
         '<h1>' + esc(e.title) + '</h1>' +
         '<p>' + esc(e.desc) + '</p>' +
         '<div class="classic-attrs">' + ['study', 'social', 'body', 'mind'].map(function (k) { return classicAttrBar(k, attrs[k] || 0) }).join('') + '</div>' +
-        '<div class="classic-tip">这个结局已收录进图鉴。完整版 58 个结局 + 经典版 12 个结局，共 ' + TOTAL_ENDING + ' 个。</div>' +
-        '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-restart">再走一遍经典版</button>' +
+        '<div class="classic-tip">这个结局已收录进图鉴。完整版 58 个结局 + 简单版 12 个结局，共 ' + TOTAL_ENDING + ' 个。</div>' +
+        '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-restart">再走一遍简单版</button>' +
         '<button class="a-btn ghost block" data-act="go-home">回首页看看图鉴</button></div></div></div>'
     }
     var n = classicNode(st.node) || {}
@@ -783,14 +783,14 @@
     }).join('')
     var ch = Math.min(4, Math.max(1, Number(n.ch) || 1))
     return '<div class="classic-wrap">' +
-      '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">经典版 · 第 ' + ch + ' / 4 章</span></div>' +
+      '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">简单版 · 第 ' + ch + ' / 4 章</span></div>' +
       '<div class="classic-attrs">' + ['study', 'social', 'body', 'mind'].map(function (k) { return classicAttrBar(k, st.attrs[k] || 0) }).join('') + '</div>' +
       '<div class="classic-card"><div class="cc-ch">第 ' + ch + ' 章</div>' +
       '<h2>' + esc(n.title || '青大四年') + '</h2>' +
       '<p class="classic-text">' + esc(n.text || '') + '</p>' +
       (st.lastNote ? '<div class="classic-note">' + esc(st.lastNote) + (st.lastDelta ? ' <b>' + esc(st.lastDelta) + '</b>' : '') + '</div>' : '') +
       '<div class="classic-options">' + choices + '</div></div>' +
-      '<div class="classic-progress">已走过 ' + st.log.length + ' 个选择 · 经典版共 12 个结局</div></div>'
+      '<div class="classic-progress">已走过 ' + st.log.length + ' 个选择 · 简单版共 12 个结局</div></div>'
   }
   function classicStart() {
     App.classicState = classicDefaultState()
@@ -852,8 +852,8 @@
     best.endings = Math.max(best.endings, count)
     best.completion = Math.max(best.completion, completion)
     writeJson(K.best, best)
-    GameScore.submit('adventure-endings', count, '结局 ' + count + '/' + TOTAL_ENDING + ' · 经典版')
-    GameScore.submit('adventure-complete', Math.max(1, completion), '完成度 ' + completion + '% · 经典版')
+    GameScore.submit('adventure-endings', count, '结局 ' + count + '/' + TOTAL_ENDING + ' · 简单版')
+    GameScore.submit('adventure-complete', Math.max(1, completion), '完成度 ' + completion + '% · 简单版')
     scheduleCloud(true)
   }
 
@@ -943,6 +943,14 @@
     var groups = {}
     ENDINGS.forEach(function (e) { groups[e.group] = (groups[e.group] || 0) + 1 })
 
+    var classicStarted = !!(classicState && classicState.started)
+    var classicNow = classicStarted ? (classicNode(classicState.node) || {}) : {}
+    var classicChapter = Math.min(4, Math.max(1, Number(classicNow.ch) || 1))
+    var classicEntryTitle = classicStarted ? '继续简单版' : '简单版 · 四章'
+    var classicEntrySub = classicStarted
+      ? '第 ' + classicChapter + ' 章 · ' + (classicNow.title || '四章冒险')
+      : '16 个选择 · 12 个结局 · 约 5 分钟'
+
     return brandRow() +
       '<section class="hero">' +
         '<div class="hero-kicker">青岛大学 · 四年生活模拟</div>' +
@@ -950,7 +958,6 @@
         '<p>四十个月，一笔一笔算生活费，一次一次做选择。你会遇见封校、网课、军训、四六级、毕业照，也会遇见几个真正记得住的人。</p>' +
         '<div class="hero-actions">' +
           '<button class="a-btn primary" data-act="start-new">开始新的一局</button>' +
-          '<button class="a-btn ghost" data-act="go-classic">经典版 · 12 结局</button>' +
           '<button class="a-btn ghost" data-act="continue">' + (state && state.started ? '继续上次' : '第一局') + '</button>' +
         '</div>' +
         '<div class="hero-stats">' +
@@ -961,22 +968,25 @@
       '</section>' +
       feedbackBanner() +
       (state && state.started ? '<div class="section">' + resumeCard(state) + '</div>' : '') +
-      (classicState && classicState.started ? '<div class="section">' +
-        '<button class="resume-card" data-act="go-classic"><div class="resume-mark">🎒</div>' +
-        '<div class="resume-main"><b>继续经典版</b><span>第 ' + Math.min(4, Math.max(1, Number((classicNode(classicState.node) || {}).ch) || 1)) + ' 章 · ' +
-        esc((classicNode(classicState.node) || {}).title || '四章冒险') + '</span></div>' +
-        '<div class="resume-arrow">›</div></button></div>' : '') +
+      '<section class="section simple-section">' +
+        '<div class="section-head"><h2>换一种玩法</h2><span>轻量文字版</span></div>' +
+        '<button class="simple-entry" data-act="go-classic">' +
+          '<span class="se-icon">🎒</span>' +
+          '<span class="se-main"><b>' + classicEntryTitle + '</b><span>' + esc(classicEntrySub) + '</span></span>' +
+          '<span class="se-go">' + (classicStarted ? '继续 ›' : '开始 ›') + '</span>' +
+        '</button>' +
+      '</section>' +
       '<section class="section">' +
         '<div class="section-head"><h2>你的图鉴</h2><span>' + unlocked + ' / ' + TOTAL_ENDING + ' 个结局</span></div>' +
         '<div class="progress-card">' + ring(pct) +
           '<div class="progress-main"><b>完成度 ' + completion + '%</b>' +
-            '<p>完整版 ' + ENDING_TOTAL + ' 个结局 + 经典版 ' + CLASSIC_TOTAL + ' 个结局，共 ' + TOTAL_ENDING + ' 个；结局与校园传说都会计入完成度。用修改器完成的局不计入榜单，但仍会收进图鉴。</p>' +
+            '<p>完整版 ' + ENDING_TOTAL + ' 个结局 + 简单版 ' + CLASSIC_TOTAL + ' 个结局，共 ' + TOTAL_ENDING + ' 个；结局与校园传说都会计入完成度。用修改器完成的局不计入榜单，但仍会收进图鉴。</p>' +
             '<div class="progress-chips">' +
               '<span class="progress-chip">毕业 <b>' + (groups.graduate || 0) + '</b></span>' +
               '<span class="progress-chip">彩蛋 <b>' + (groups.egg || 0) + '</b></span>' +
               '<span class="progress-chip">错误 <b>' + (groups.bad || 0) + '</b></span>' +
               '<span class="progress-chip">延长 <b>' + (groups.extended || 0) + '</b></span>' +
-              '<span class="progress-chip">经典 <b>' + classicGot.length + ' / ' + CLASSIC_TOTAL + '</b></span>' +
+              '<span class="progress-chip">简单 <b>' + classicGot.length + ' / ' + CLASSIC_TOTAL + '</b></span>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1032,7 +1042,7 @@
     var all = ENDINGS.concat(CLASSIC_IDS.map(function (id) { return classicEndingMeta(id) }))
     var filters = [{ id: 'all', label: '全部' }]
       .concat(GROUPS.map(function (g) { return { id: g.id, label: g.label } }))
-      .concat([{ id: 'classic', label: '经典版' }])
+      .concat([{ id: 'classic', label: '简单版' }])
     var counts = {}
     var gotCounts = {}
     all.forEach(function (e) {
@@ -1072,7 +1082,7 @@
         return '<button class="chip ' + (App.bookFilter === f.id ? 'active' : '') + '" data-act="book-filter" data-filter="' + esc(f.id) + '">' + esc(f.label) + '<em>' + n + '</em></button>'
       }).join('') + '</div>' +
       '<div class="ending-grid">' + cards + '</div>' +
-      '<div class="rank-foot">未解锁的结局只显示线索，不剧透正文。换一个专业、年级或选择，也许会遇见它。经典版 12 个结局与网站简单版同源，可在首页「经典版」进入。</div>'
+      '<div class="rank-foot">未解锁的结局只显示线索，不剧透正文。换一个专业、年级或选择，也许会遇见它。简单版 12 个结局与网站同源，可在首页「简单版」进入。</div>'
   }
 
   function openEnding(id) {
@@ -1438,7 +1448,7 @@
       '<h3>青大模拟器</h3>' +
       '<p class="modal-sub">版本 ' + VERSION + ' · 独立贴吧小应用</p>' +
       '<p>一款以青岛大学为背景的四年生活模拟。你会在金家岭和浮山之间搬一次宿舍，经历封校、网课、海军节、外卖商战、校园跑停摆与恢复；每个月安排生活费，每个学期等一张成绩单。</p>' +
-      '<p>结局不只取决于成绩，也取决于毕业照那天谁还站在你身边。共 ' + TOTAL_ENDING + ' 个结局（含经典版 12 个），配七轴雷达图、毕业去向与起薪、四年账单；保研 / 考研本校 / 直博还能继续读研读博。</p>' +
+      '<p>结局不只取决于成绩，也取决于毕业照那天谁还站在你身边。共 ' + TOTAL_ENDING + ' 个结局（含简单版 12 个），配七轴雷达图、毕业去向与起薪、四年账单；保研 / 考研本校 / 直博还能继续读研读博。</p>' +
       '<div class="ending-hint">非官方校园同人作品，与青岛大学官方无关。故事纯属虚构，数据与榜单仅供娱乐。</div>' +
       '<div class="modal-actions"><button class="a-btn primary" data-act="close-modal">知道了</button></div>'
     )
