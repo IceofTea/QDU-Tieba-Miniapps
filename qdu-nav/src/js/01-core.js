@@ -504,3 +504,27 @@ function emptyBox(icon, text) {
 }
 function tagHtml(text, cls) { return '<span class="tag ' + (cls || '') + '">' + esc(text) + '</span>'; }
 function appById(id) { return APPS.concat(GAMES).find((a) => a.id === id) || null; }
+
+
+/* ---------- 防误触：滑动时不触发点击 ---------- */
+(function bindTapGuard() {
+  let sx = 0, sy = 0, moved = false;
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { moved = true; return; }
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    moved = false;
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', function (e) {
+    if (moved || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - sx;
+    const dy = e.touches[0].clientY - sy;
+    if (dx * dx + dy * dy > 144) moved = true;
+  }, { passive: true, capture: true });
+  document.addEventListener('click', function (e) {
+    if (!moved) return;
+    moved = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+})();

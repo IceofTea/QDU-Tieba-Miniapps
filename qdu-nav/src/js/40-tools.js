@@ -66,7 +66,7 @@ Pages.tools = function () {
       '<div class="card" style="margin-top:14px;background:linear-gradient(120deg,var(--brand-soft),var(--paper-2));border-color:transparent">' +
         '<div class="row" style="gap:10px"><div style="font-size:22px">💡</div><div style="flex:1">' +
         '<div style="font-size:13px;font-weight:700">没找到想要的工具？</div>' +
-        '<div class="tiny muted" style="margin-top:3px">去建议反馈提需求，或直接问智能助手</div></div>' +
+        '<div class="tiny muted" style="margin-top:3px">去建议反馈提需求，或直接去校园问答</div></div>' +
         '<button class="btn btn-sm btn-primary" data-nav="#/feedback">提建议</button></div>' +
       '</div>' +
 
@@ -341,7 +341,7 @@ function globalResultsHtml() {
   const apps = searchApps(q).slice(0, 6);
   if (!courses.length && !notices.length && !faqs.length && !apps.length) {
     return emptyBox('🫥', '没有找到「' + q + '」') +
-      '<div class="center" style="margin-top:12px"><button class="btn btn-soft" data-nav="#/ai">问问智能助手</button></div>' +
+      '<div class="center" style="margin-top:12px"><button class="btn btn-soft" data-nav="#/ai">去校园问答</button></div>' +
       '<div class="center" style="margin-top:8px"><button class="btn btn-sm btn-soft" data-nav="#/feedback">没找到？提个建议</button></div>';
   }
   let html = '';

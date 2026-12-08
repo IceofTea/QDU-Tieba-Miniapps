@@ -369,6 +369,14 @@ function openTiebaComments(post) {
   });
 }
 
+function rankNameOf(r, self, myName) {
+  const selfId = TB.userId();
+  const isMe = (r.user_id && selfId && String(r.user_id) === String(selfId)) ||
+    (self && Number(self.rank) === Number(r.rank));
+  if (isMe && myName) return myName;
+  return r.nick_name || r.nickname || r.user_nickname || r.name_show || r.user_name || '同学';
+}
+
 async function loadCommunityRank(body) {
   body.innerHTML = '<div id="rank-self"></div><div id="rank-list"><div class="sk" style="height:200px"></div></div>' +
     '<div class="tiny muted center" style="padding:14px 0">排行榜需在应用设置中开启；积分来自阅读、巡检、讨论与投稿</div>';
@@ -387,7 +395,10 @@ async function loadCommunityRank(body) {
       .slice()
       .sort((a, b) => Number(b.score || 0) - Number(a.score || 0) ||
         String(a.user_name || '').localeCompare(String(b.user_name || ''), 'zh'))
-      .map((r, i) => Object.assign({}, r, { rank: i + 1 }));
+      .map((r, i) => Object.assign({}, r, {
+        rank: i + 1,
+        displayName: rankNameOf(r, self, TB.nick())
+      }));
     const selfBox = $('#rank-self');
     if (selfBox && self && self.in_rank) {
       selfBox.innerHTML = '<div class="card" style="background:var(--gold-soft);border-color:transparent;margin-bottom:12px">' +
@@ -407,11 +418,11 @@ async function loadCommunityRank(body) {
         '<div class="rank-no ' + (r.rank === 1 ? 'p1' : r.rank === 2 ? 'p2' : r.rank === 3 ? 'p3' : '') + '">' +
           (r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank) + '</div>' +
         '<button class="c-avatar" data-user="' + escAttr(r.user_id || '') + '" style="width:34px;height:34px">' +
-          (r.user_avatar ? '<img src="' + escAttr(r.user_avatar) + '" alt="">' : esc((r.user_name || '同').slice(0, 1))) + '</button>' +
-        '<div style="min-width:0;flex:1"><div class="rank-name">' + esc(r.user_name || '同学') + '</div>' +
+          (r.user_avatar ? '<img src="' + escAttr(r.user_avatar) + '" alt="">' : esc((r.displayName || '同').slice(0, 1))) + '</button>' +
+        '<div style="min-width:0;flex:1"><div class="rank-name">' + esc(r.displayName || '同学') + '</div>' +
           '<div class="rank-msg">' + esc(r.user_msg || '百科学习者') + '</div></div>' +
         '<div class="rank-score">' + fmtNum(r.score) + '<span> 分</span></div>' +
-        (TB.has('openPersonChat') ? '<button class="btn btn-sm btn-ghost" data-chat="' + escAttr(r.user_id || '') + '" data-name="' + escAttr(r.user_name || '') + '">私信</button>' : '') +
+        (TB.has('openPersonChat') ? '<button class="btn btn-sm btn-ghost" data-chat="' + escAttr(r.user_id || '') + '" data-name="' + escAttr(r.displayName || '') + '">私信</button>' : '') +
       '</div>'
     )).join('') + '</div>';
     $$('[data-user]', listBox).forEach((btn) => {

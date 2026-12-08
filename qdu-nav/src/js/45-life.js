@@ -979,7 +979,7 @@ function faqPage() {
   const q = FAQ_Q.trim().toLowerCase();
   let list = FAQ.filter((f) => !q || (f.q + ' ' + (f.a || '') + ' ' + (f.patterns || []).join(' ')).toLowerCase().indexOf(q) >= 0);
   if (!q && !FAQ_OPEN) list = list.slice(0, 10);
-  return toolTop('校园问答', '30 个高频问题 · 随时问 AI') +
+  return toolTop('校园问答', '30 个高频问题 · 随时查') +
     '<div class="page" style="padding-top:4px">' +
       '<div class="search-input-wrap">' +
         '<span class="icon">' + ico('search', 17) + '</span>' +
@@ -987,7 +987,7 @@ function faqPage() {
       '</div>' +
       '<div class="card" style="margin-top:10px;background:linear-gradient(120deg,var(--brand-soft),var(--paper-2));border-color:transparent">' +
         '<div class="row" style="gap:10px"><div style="font-size:22px">🤖</div>' +
-        '<div style="flex:1"><div style="font-size:13px;font-weight:700">没找到答案？直接问助手</div>' +
+        '<div style="flex:1"><div style="font-size:13px;font-weight:700">没找到答案？直接去校园问答</div>' +
         '<div class="tiny muted">支持课表、空教室、吃饭、通知、办事流程</div></div>' +
         '<button class="btn btn-sm btn-primary" data-nav="#/ai">去问</button></div>' +
       '</div>' +
@@ -1001,7 +1001,7 @@ function faqPage() {
 }
 
 function faqListHtml(list) {
-  if (!list.length) return emptyBox('🤔', '没有匹配的问题，试试问 AI');
+  if (!list.length) return emptyBox('🤔', '没有匹配的问题，试试去校园问答');
   return list.map((f) => (
     '<button class="list-item" style="width:100%;text-align:left" data-faq="' + escAttr(f.id) + '">' +
       '<span class="menu-ico">💬</span><span class="list-main"><span class="list-title" style="font-size:13px">' + esc(f.q) + '</span>' +
@@ -1019,7 +1019,7 @@ function openFaqAnswer(idOrQuestion) {
     (f.source ? '<div class="source" style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:10px;color:var(--ink-3)">来源：' + esc(f.source) + '</div>' : '');
   openModal(modalShell('校园问答', body,
     '<button class="btn" id="faq-copy">复制答案</button>' +
-    '<button class="btn btn-primary" id="faq-ai">继续问 AI</button>'
+    '<button class="btn btn-primary" id="faq-ai">继续问</button>'
   ), {
     onMount(card) {
       const copy = card.querySelector('#faq-copy');
@@ -1059,9 +1059,19 @@ let RANK_DATA = null;
 let RANK_SELF = null;
 let RANK_BUSY = false;
 
+function rankNameOfNav(r, self, myName) {
+  const selfId = TB.userId();
+  const isMe = (r.user_id && selfId && String(r.user_id) === String(selfId)) ||
+    (self && Number(self.rank) === Number(r.rank));
+  if (isMe && myName) return myName;
+  return r.nick_name || r.nickname || r.user_nickname || r.name_show || r.user_name || '同学';
+}
+
 function rankPage() {
   const inApp = TB.isInApp && TB.has('getRankList');
-  const rows = (RANK_DATA && (RANK_DATA.rank_list || RANK_DATA.list)) || [];
+  const rows = ((RANK_DATA && (RANK_DATA.rank_list || RANK_DATA.list)) || []).map((r) => Object.assign({}, r, {
+    displayName: rankNameOfNav(r, RANK_SELF, TB.nick())
+  }));
   return '<div class="detail-top">' +
       '<button class="icon-btn" data-nav="back" aria-label="返回">' + ico('back', 18) + '</button>' +
       '<div class="grow"><div class="detail-top-title" style="opacity:1">贡献排行榜</div></div>' +
@@ -1086,8 +1096,8 @@ function rankPage() {
         rows.slice(0, 30).map((r, i) => (
           '<div class="rank-item">' +
             '<div class="rank-no ' + (i < 3 ? 'p' + (i + 1) : '') + '">' + (r.rank || i + 1) + '</div>' +
-            '<div class="c-avatar" style="width:30px;height:30px;font-size:11px">' + (r.user_avatar ? '<img src="' + escAttr(r.user_avatar) + '" alt="">' : esc(String(r.user_name || '同学').slice(0, 1))) + '</div>' +
-            '<div><div class="rank-name">' + esc(r.user_name || '同学') + '</div>' +
+            '<div class="c-avatar" style="width:30px;height:30px;font-size:11px">' + (r.user_avatar ? '<img src="' + escAttr(r.user_avatar) + '" alt="">' : esc(String(r.displayName || '同学').slice(0, 1))) + '</div>' +
+            '<div><div class="rank-name">' + esc(r.displayName || '同学') + '</div>' +
             '<div class="rank-msg">' + (r.user_msg ? esc(r.user_msg) : '校园建设者') + '</div></div>' +
             '<div class="rank-score">' + fmtNum(r.score) + '<span> 分</span></div>' +
           '</div>'
@@ -1128,7 +1138,7 @@ function aboutPage() {
       '<div class="card" style="text-align:center;padding:24px 18px">' +
         '<div style="width:64px;height:64px;border-radius:18px;margin:0 auto;background:var(--brand);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:28px;font-weight:800">导</div>' +
         '<div style="font-family:var(--serif);font-size:22px;font-weight:800;margin-top:10px">青大导航</div>' +
-        '<div class="tiny muted" style="margin-top:3px">贴吧小应用 · v1.18.0</div>' +
+        '<div class="tiny muted" style="margin-top:3px">贴吧小应用 · v1.19.0</div>' +
         '<div class="small muted" style="margin-top:8px;line-height:1.7">把课表、空教室、记账、绩点、问答<br>装进一个贴吧小应用</div>' +
         '<div class="row" style="gap:8px;justify-content:center;margin-top:12px">' +
           '<span class="tag">非官方</span><span class="tag tag-gold">公益开源</span><span class="tag tag-accent">数据本地优先</span>' +
@@ -1143,7 +1153,7 @@ function aboutPage() {
           '💪 体测成绩计算 / 历史记录<br>' +
           '🍜 今天吃什么 / 食堂指南<br>' +
           '🏛️ 官网大全 / 校区指南 / 校车 / 图书馆<br>' +
-          '🎯 青大知多少 / 校园问答 / 智能助手<br>' +
+          '🎯 青大知多少 / 校园问答 / 校园问答<br>' +
           '🏆 贡献积分 / 排行榜 / 云同步' +
         '</div></div></div>' +
       '<div class="section"><div class="section-head"><div class="section-title" style="font-size:14px">数据来源</div></div>' +

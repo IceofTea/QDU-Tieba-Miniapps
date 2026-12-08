@@ -131,7 +131,7 @@ function meMainPage() {
             '<span class="tiny muted">30 个高频问题</span></span><span class="menu-arrow">›</span></button>' +
           '<button class="menu-item" style="width:100%;text-align:left" data-nav="#/about"><span class="menu-ico">ℹ️</span>' +
             '<span style="flex:1"><span style="display:block;font-size:13px;font-weight:600">关于青大导航</span>' +
-            '<span class="tiny muted">v1.18.0 · 数据来源与致谢</span></span><span class="menu-arrow">›</span></button>' +
+            '<span class="tiny muted">v1.19.0 · 数据来源与致谢</span></span><span class="menu-arrow">›</span></button>' +
         '</div></div>' +
 
       '<div class="me-sync-line"><span class="ms-dot ' + (State.data.cloudError ? 'err' : (State.data.cloudSynced ? 'ok' : '')) + '"></span>' +
@@ -143,7 +143,7 @@ function meMainPage() {
         '<button class="btn btn-sm btn-soft" style="flex:1" id="me-invite">邀请好友</button>' +
         '<button class="btn btn-sm" style="flex:0 0 58px" id="me-about" aria-label="关于">ℹ️</button>' +
       '</div>' +
-      '<div class="tiny muted center" style="padding:20px 0 12px;line-height:1.8">青大导航 · 贴吧小应用 v1.18.0<br>' +
+      '<div class="tiny muted center" style="padding:20px 0 12px;line-height:1.8">青大导航 · 贴吧小应用 v1.19.0<br>' +
         '数据本地优先 · 云端仅保存你的个人设置与内容</div>' +
     '</div>';
 }
@@ -503,7 +503,7 @@ function meSettingsPage() {
         '· 建议反馈只提交给管理员，不会在应用内公开展示。<br>' +
         '· 清空本机数据不会删除已提交的建议。' +
       '</div></div>' +
-      '<div class="tiny muted center" style="padding:18px 0">青大导航 v1.18.0 · Build ' + String(DATA.gen || '').replace(/-/g, '') + '</div>' +
+      '<div class="tiny muted center" style="padding:18px 0">青大导航 v1.19.0 · Build ' + String(DATA.gen || '').replace(/-/g, '') + '</div>' +
     '</div>';
 }
 

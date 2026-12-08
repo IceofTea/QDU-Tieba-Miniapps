@@ -348,8 +348,8 @@ Pages.home = function () {
         '课程 ' + fmtNum(DATA.stats.courses) + ' 条 · 教室 ' + fmtNum(DATA.stats.rooms) + ' 间 · ' + esc(DATA.semester || '') + '<br>' +
         '<span style="opacity:.7">QDU-Nav 贴吧小应用 · 与青岛大学官方无关</span></div>' +
     '</div>' +
-    '<button class="fab-ai" data-nav="#/ai" aria-label="打开智能助手">' +
-      '<span class="fab-emoji">🤖</span><span class="fab-badge">AI</span>' +
+    '<button class="fab-ai" data-nav="#/ai" aria-label="打开校园问答">' +
+      '<span class="fab-emoji">💬</span><span class="fab-badge">问</span>' +
     '</button>';
 };
 

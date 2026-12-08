@@ -604,7 +604,8 @@ body.dark .bubble.me { color: #10261d; }
 .ai-input-row .btn { flex: 0 0 auto; width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 14px; }
 body.no-tab .ai-input { bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 body.no-tab .ai-page { height: calc(100dvh - var(--safe-top) - 56px); }
-.ai-chips { display: flex; gap: 7px; overflow-x: auto; padding: 4px 16px 10px; }
+.ai-chips { flex: 0 0 auto; display: flex; gap: 7px; overflow-x: auto; padding: 8px 16px 12px; }
+.ai-chips .chip { flex: 0 0 auto; min-height: 32px; padding: 7px 12px; font-size: 12px; }
 .ai-note { font-size: 10px; color: var(--ink-3); text-align: center; padding: 0 16px 10px; }
 .ai-image-bar { flex: 1 1 100%; order: -1; display: flex; align-items: center; gap: 9px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper-2); }
 .ai-image-bar img { width: 42px; height: 42px; border-radius: 9px; object-fit: cover; flex: 0 0 auto; }
@@ -664,7 +665,7 @@ body.no-tab .ai-page { height: calc(100dvh - var(--safe-top) - 56px); }
 @keyframes slideUp { from { transform: translateY(30px); opacity: .5; } to { transform: none; opacity: 1; } }
 .modal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .modal-title { font-family: var(--serif); font-size: 18px; font-weight: 700; }
-.modal-close { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; background: var(--paper-3); display: grid; place-items: center; color: var(--ink-3); }
+.modal-close { margin-left: 0; margin-right: 4px; order: -1; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; background: var(--paper-3); display: grid; place-items: center; color: var(--ink-3); }
 .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
 .modal-actions .btn { flex: 1; }
 
@@ -2142,6 +2143,30 @@ function tagHtml(text, cls) { return '<span class="tag ' + (cls || '') + '">' + 
 function appById(id) { return APPS.concat(GAMES).find((a) => a.id === id) || null; }
 
 
+/* ---------- 防误触：滑动时不触发点击 ---------- */
+(function bindTapGuard() {
+  let sx = 0, sy = 0, moved = false;
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { moved = true; return; }
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    moved = false;
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', function (e) {
+    if (moved || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - sx;
+    const dy = e.touches[0].clientY - sy;
+    if (dx * dx + dy * dy > 144) moved = true;
+  }, { passive: true, capture: true });
+  document.addEventListener('click', function (e) {
+    if (!moved) return;
+    moved = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+})();
+
+
 /* 02-cloud.js */
 /* ============================================================
    02 · 贴吧 SDK / 计数 / Supabase 建议反馈 / 积分 / 云状态
@@ -3485,8 +3510,8 @@ Pages.home = function () {
         '课程 ' + fmtNum(DATA.stats.courses) + ' 条 · 教室 ' + fmtNum(DATA.stats.rooms) + ' 间 · ' + esc(DATA.semester || '') + '<br>' +
         '<span style="opacity:.7">QDU-Nav 贴吧小应用 · 与青岛大学官方无关</span></div>' +
     '</div>' +
-    '<button class="fab-ai" data-nav="#/ai" aria-label="打开智能助手">' +
-      '<span class="fab-emoji">🤖</span><span class="fab-badge">AI</span>' +
+    '<button class="fab-ai" data-nav="#/ai" aria-label="打开校园问答">' +
+      '<span class="fab-emoji">💬</span><span class="fab-badge">问</span>' +
     '</button>';
 };
 
@@ -4810,7 +4835,7 @@ Pages.tools = function () {
       '<div class="card" style="margin-top:14px;background:linear-gradient(120deg,var(--brand-soft),var(--paper-2));border-color:transparent">' +
         '<div class="row" style="gap:10px"><div style="font-size:22px">💡</div><div style="flex:1">' +
         '<div style="font-size:13px;font-weight:700">没找到想要的工具？</div>' +
-        '<div class="tiny muted" style="margin-top:3px">去建议反馈提需求，或直接问智能助手</div></div>' +
+        '<div class="tiny muted" style="margin-top:3px">去建议反馈提需求，或直接去校园问答</div></div>' +
         '<button class="btn btn-sm btn-primary" data-nav="#/feedback">提建议</button></div>' +
       '</div>' +
 
@@ -5085,7 +5110,7 @@ function globalResultsHtml() {
   const apps = searchApps(q).slice(0, 6);
   if (!courses.length && !notices.length && !faqs.length && !apps.length) {
     return emptyBox('🫥', '没有找到「' + q + '」') +
-      '<div class="center" style="margin-top:12px"><button class="btn btn-soft" data-nav="#/ai">问问智能助手</button></div>' +
+      '<div class="center" style="margin-top:12px"><button class="btn btn-soft" data-nav="#/ai">去校园问答</button></div>' +
       '<div class="center" style="margin-top:8px"><button class="btn btn-sm btn-soft" data-nav="#/feedback">没找到？提个建议</button></div>';
   }
   let html = '';
@@ -6842,7 +6867,7 @@ function faqPage() {
   const q = FAQ_Q.trim().toLowerCase();
   let list = FAQ.filter((f) => !q || (f.q + ' ' + (f.a || '') + ' ' + (f.patterns || []).join(' ')).toLowerCase().indexOf(q) >= 0);
   if (!q && !FAQ_OPEN) list = list.slice(0, 10);
-  return toolTop('校园问答', '30 个高频问题 · 随时问 AI') +
+  return toolTop('校园问答', '30 个高频问题 · 随时查') +
     '<div class="page" style="padding-top:4px">' +
       '<div class="search-input-wrap">' +
         '<span class="icon">' + ico('search', 17) + '</span>' +
@@ -6850,7 +6875,7 @@ function faqPage() {
       '</div>' +
       '<div class="card" style="margin-top:10px;background:linear-gradient(120deg,var(--brand-soft),var(--paper-2));border-color:transparent">' +
         '<div class="row" style="gap:10px"><div style="font-size:22px">🤖</div>' +
-        '<div style="flex:1"><div style="font-size:13px;font-weight:700">没找到答案？直接问助手</div>' +
+        '<div style="flex:1"><div style="font-size:13px;font-weight:700">没找到答案？直接去校园问答</div>' +
         '<div class="tiny muted">支持课表、空教室、吃饭、通知、办事流程</div></div>' +
         '<button class="btn btn-sm btn-primary" data-nav="#/ai">去问</button></div>' +
       '</div>' +
@@ -6864,7 +6889,7 @@ function faqPage() {
 }
 
 function faqListHtml(list) {
-  if (!list.length) return emptyBox('🤔', '没有匹配的问题，试试问 AI');
+  if (!list.length) return emptyBox('🤔', '没有匹配的问题，试试去校园问答');
   return list.map((f) => (
     '<button class="list-item" style="width:100%;text-align:left" data-faq="' + escAttr(f.id) + '">' +
       '<span class="menu-ico">💬</span><span class="list-main"><span class="list-title" style="font-size:13px">' + esc(f.q) + '</span>' +
@@ -6882,7 +6907,7 @@ function openFaqAnswer(idOrQuestion) {
     (f.source ? '<div class="source" style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:10px;color:var(--ink-3)">来源：' + esc(f.source) + '</div>' : '');
   openModal(modalShell('校园问答', body,
     '<button class="btn" id="faq-copy">复制答案</button>' +
-    '<button class="btn btn-primary" id="faq-ai">继续问 AI</button>'
+    '<button class="btn btn-primary" id="faq-ai">继续问</button>'
   ), {
     onMount(card) {
       const copy = card.querySelector('#faq-copy');
@@ -6922,9 +6947,19 @@ let RANK_DATA = null;
 let RANK_SELF = null;
 let RANK_BUSY = false;
 
+function rankNameOfNav(r, self, myName) {
+  const selfId = TB.userId();
+  const isMe = (r.user_id && selfId && String(r.user_id) === String(selfId)) ||
+    (self && Number(self.rank) === Number(r.rank));
+  if (isMe && myName) return myName;
+  return r.nick_name || r.nickname || r.user_nickname || r.name_show || r.user_name || '同学';
+}
+
 function rankPage() {
   const inApp = TB.isInApp && TB.has('getRankList');
-  const rows = (RANK_DATA && (RANK_DATA.rank_list || RANK_DATA.list)) || [];
+  const rows = ((RANK_DATA && (RANK_DATA.rank_list || RANK_DATA.list)) || []).map((r) => Object.assign({}, r, {
+    displayName: rankNameOfNav(r, RANK_SELF, TB.nick())
+  }));
   return '<div class="detail-top">' +
       '<button class="icon-btn" data-nav="back" aria-label="返回">' + ico('back', 18) + '</button>' +
       '<div class="grow"><div class="detail-top-title" style="opacity:1">贡献排行榜</div></div>' +
@@ -6949,8 +6984,8 @@ function rankPage() {
         rows.slice(0, 30).map((r, i) => (
           '<div class="rank-item">' +
             '<div class="rank-no ' + (i < 3 ? 'p' + (i + 1) : '') + '">' + (r.rank || i + 1) + '</div>' +
-            '<div class="c-avatar" style="width:30px;height:30px;font-size:11px">' + (r.user_avatar ? '<img src="' + escAttr(r.user_avatar) + '" alt="">' : esc(String(r.user_name || '同学').slice(0, 1))) + '</div>' +
-            '<div><div class="rank-name">' + esc(r.user_name || '同学') + '</div>' +
+            '<div class="c-avatar" style="width:30px;height:30px;font-size:11px">' + (r.user_avatar ? '<img src="' + escAttr(r.user_avatar) + '" alt="">' : esc(String(r.displayName || '同学').slice(0, 1))) + '</div>' +
+            '<div><div class="rank-name">' + esc(r.displayName || '同学') + '</div>' +
             '<div class="rank-msg">' + (r.user_msg ? esc(r.user_msg) : '校园建设者') + '</div></div>' +
             '<div class="rank-score">' + fmtNum(r.score) + '<span> 分</span></div>' +
           '</div>'
@@ -6991,7 +7026,7 @@ function aboutPage() {
       '<div class="card" style="text-align:center;padding:24px 18px">' +
         '<div style="width:64px;height:64px;border-radius:18px;margin:0 auto;background:var(--brand);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:28px;font-weight:800">导</div>' +
         '<div style="font-family:var(--serif);font-size:22px;font-weight:800;margin-top:10px">青大导航</div>' +
-        '<div class="tiny muted" style="margin-top:3px">贴吧小应用 · v1.18.0</div>' +
+        '<div class="tiny muted" style="margin-top:3px">贴吧小应用 · v1.19.0</div>' +
         '<div class="small muted" style="margin-top:8px;line-height:1.7">把课表、空教室、记账、绩点、问答<br>装进一个贴吧小应用</div>' +
         '<div class="row" style="gap:8px;justify-content:center;margin-top:12px">' +
           '<span class="tag">非官方</span><span class="tag tag-gold">公益开源</span><span class="tag tag-accent">数据本地优先</span>' +
@@ -7006,7 +7041,7 @@ function aboutPage() {
           '💪 体测成绩计算 / 历史记录<br>' +
           '🍜 今天吃什么 / 食堂指南<br>' +
           '🏛️ 官网大全 / 校区指南 / 校车 / 图书馆<br>' +
-          '🎯 青大知多少 / 校园问答 / 智能助手<br>' +
+          '🎯 青大知多少 / 校园问答 / 校园问答<br>' +
           '🏆 贡献积分 / 排行榜 / 云同步' +
         '</div></div></div>' +
       '<div class="section"><div class="section-head"><div class="section-title" style="font-size:14px">数据来源</div></div>' +
@@ -8145,7 +8180,7 @@ function meMainPage() {
             '<span class="tiny muted">30 个高频问题</span></span><span class="menu-arrow">›</span></button>' +
           '<button class="menu-item" style="width:100%;text-align:left" data-nav="#/about"><span class="menu-ico">ℹ️</span>' +
             '<span style="flex:1"><span style="display:block;font-size:13px;font-weight:600">关于青大导航</span>' +
-            '<span class="tiny muted">v1.18.0 · 数据来源与致谢</span></span><span class="menu-arrow">›</span></button>' +
+            '<span class="tiny muted">v1.19.0 · 数据来源与致谢</span></span><span class="menu-arrow">›</span></button>' +
         '</div></div>' +
 
       '<div class="me-sync-line"><span class="ms-dot ' + (State.data.cloudError ? 'err' : (State.data.cloudSynced ? 'ok' : '')) + '"></span>' +
@@ -8157,7 +8192,7 @@ function meMainPage() {
         '<button class="btn btn-sm btn-soft" style="flex:1" id="me-invite">邀请好友</button>' +
         '<button class="btn btn-sm" style="flex:0 0 58px" id="me-about" aria-label="关于">ℹ️</button>' +
       '</div>' +
-      '<div class="tiny muted center" style="padding:20px 0 12px;line-height:1.8">青大导航 · 贴吧小应用 v1.18.0<br>' +
+      '<div class="tiny muted center" style="padding:20px 0 12px;line-height:1.8">青大导航 · 贴吧小应用 v1.19.0<br>' +
         '数据本地优先 · 云端仅保存你的个人设置与内容</div>' +
     '</div>';
 }
@@ -8517,7 +8552,7 @@ function meSettingsPage() {
         '· 建议反馈只提交给管理员，不会在应用内公开展示。<br>' +
         '· 清空本机数据不会删除已提交的建议。' +
       '</div></div>' +
-      '<div class="tiny muted center" style="padding:18px 0">青大导航 v1.18.0 · Build ' + String(DATA.gen || '').replace(/-/g, '') + '</div>' +
+      '<div class="tiny muted center" style="padding:18px 0">青大导航 v1.19.0 · Build ' + String(DATA.gen || '').replace(/-/g, '') + '</div>' +
     '</div>';
 }
 
@@ -8603,60 +8638,17 @@ function meSettingsAfter() {
 
 
 /* 60-ai.js */
-﻿/* ============================================================
-   60 · 智能助手：本地意图 + 贴吧 generateText
+/* ============================================================
+   60 · 校园问答：本地课表 / 空教室 / FAQ（不依赖外部模型）
    ============================================================ */
 
 let AI_SENDING = false;
 let AI_TYPING = false;
-let AI_IMAGE = null;
-const AI_COUNT_KEY = 'qdu_nav_ai_count_v1';
-
-function aiImagePrompt(q) {
-  return '你是青岛大学学生自制的「青大导航」贴吧小应用助手。请先准确描述图片内容，再结合青岛大学校园场景回答用户的问题。' +
-    '如果图片是课程表、教室门牌、通知、食堂菜单或校园设施，请给出可操作的步骤或建议；看不清的地方要说明，不要编造。' +
-    '用中文回答，控制在 200 字以内。\n\n【用户问题】' + q;
-}
-
-function readImageFile(file) {
-  return new Promise((resolve, reject) => {
-    if (!file || !/^image\//.test(file.type || '')) { reject(new Error('请选择图片文件')); return; }
-    if (file.size > 12 * 1024 * 1024) { reject(new Error('图片太大，请选择 12MB 以内的图片')); return; }
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('读取图片失败'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('图片格式不支持'));
-      img.onload = () => {
-        const draw = (maxSide) => {
-          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-          const w = Math.max(1, Math.round(img.width * scale));
-          const h = Math.max(1, Math.round(img.height * scale));
-          const canvas = document.createElement('canvas');
-          canvas.width = w; canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          return canvas;
-        };
-        const main = draw(1024);
-        let quality = 0.82;
-        let data = main.toDataURL('image/jpeg', quality);
-        while (data.length * 0.75 > 900 * 1024 && quality > 0.42) {
-          quality -= 0.08;
-          data = main.toDataURL('image/jpeg', quality);
-        }
-        const thumb = draw(180).toDataURL('image/jpeg', 0.7);
-        resolve({ data: data, thumb: thumb });
-      };
-      img.src = String(reader.result || '');
-    };
-    reader.readAsDataURL(file);
-  });
-}
 
 function aiWelcome() {
   return {
     role: 'ai',
-    text: '你好，我是青大导航助手。\n可以帮你查今天上什么课、找空教室、看看放假倒计时、推荐吃什么，也能回答转专业、VPN、快递这些校园问题。',
+    text: '你好，我是青大导航校园问答助手。\n可以帮你查今天上什么课、找空教室、看看放假倒计时、推荐吃什么，也能回答转专业、VPN、快递这些校园问题。',
     links: [
       { label: '今天有什么课', q: '今天有什么课' },
       { label: '找空教室', q: '现在哪里有空的教室' },
@@ -8668,11 +8660,10 @@ function aiWelcome() {
 
 Pages.ai = function (route) {
   const preset = route && route.query ? route.query.q : '';
-  const chat = (State.data.chat || []).filter((m) => m && m.role && m.text);
   return '<div class="ai-page" style="height:calc(100dvh - var(--safe-top) - 56px);overflow:hidden">' +
     '<div class="detail-top" style="flex:0 0 auto">' +
       '<button class="icon-btn" data-nav="back" aria-label="返回">' + ico('back', 18) + '</button>' +
-      '<div class="grow"><div class="detail-top-title" style="opacity:1">智能助手</div></div>' +
+      '<div class="grow"><div class="detail-top-title" style="opacity:1">校园问答</div></div>' +
       '<button class="icon-btn" id="ai-clear" aria-label="清空">' + ico('close', 16) + '</button>' +
     '</div>' +
     '<div class="ai-msgs" id="ai-msgs">' + aiMsgsHtml() + '</div>' +
@@ -8681,19 +8672,12 @@ Pages.ai = function (route) {
         '<button class="chip" data-ai-chip="' + escAttr(q) + '">' + esc(q) + '</button>').join('') +
     '</div>' +
     '<div class="ai-input" style="flex:0 0 auto;padding:6px 12px 10px">' +
-      '<div class="ai-image-bar" id="ai-image-bar" style="display:none">' +
-        '<img id="ai-image-preview" alt="待发送图片">' +
-        '<span class="tiny muted" style="flex:1">已选择图片，可补充问题或直接发送</span>' +
-        '<button class="icon-btn" id="ai-image-clear" aria-label="移除图片">✕</button>' +
-      '</div>' +
       '<div class="ai-input-row">' +
-        '<button class="cam-btn" id="ai-cam" aria-label="拍照问">📷</button>' +
-        '<input type="file" accept="image/*" capture="environment" id="ai-file" hidden>' +
-        '<input class="input" id="ai-input" placeholder="问点什么，或拍照问…" maxlength="200" value="' + escAttr(preset) + '" autocomplete="off">' +
+        '<input class="input" id="ai-input" placeholder="问课表、空教室、放假、吃什么…" maxlength="200" value="' + escAttr(preset) + '" autocomplete="off">' +
         '<button class="btn btn-primary btn-icon" id="ai-send" aria-label="发送">' + ico('send', 17) + '</button>' +
       '</div>' +
     '</div>' +
-    '<div class="ai-note">回答由 AI 生成，校园数据仅供参考<br>每日 AI 问答上限 100 次</div>' +
+    '<div class="ai-note">回答来自本地校园数据 · 仅供参考<br>重要信息以学校官网为准</div>' +
   '</div>';
 };
 
@@ -8707,8 +8691,7 @@ function aiMsgsHtml() {
 
 function aiBubbleHtml(m) {
   if (m.role === 'me') {
-    return '<div style="display:flex;justify-content:flex-end"><div class="bubble me">' +
-      (m.hasImage ? '📷 ' : '') + esc(m.text) + '</div></div>';
+    return '<div style="display:flex;justify-content:flex-end"><div class="bubble me">' + esc(m.text) + '</div></div>';
   }
   const links = (m.links || []).map((l) => l.href
     ? '<button class="chip" data-nav="' + escAttr(l.href) + '" style="font-size:11px">' + esc(l.label) + '</button>'
@@ -8749,24 +8732,12 @@ Pages.ai.after = function (route) {
   aiScrollBottom();
   const input = $('#ai-input');
   const send = $('#ai-send');
-  const imageBar = $('#ai-image-bar');
-  const imagePreview = $('#ai-image-preview');
-  const renderImageBar = () => {
-    if (!imageBar || !imagePreview) return;
-    imageBar.style.display = AI_IMAGE ? 'flex' : 'none';
-    if (AI_IMAGE) imagePreview.src = AI_IMAGE.thumb;
-  };
-  renderImageBar();
   const submit = () => {
     if (AI_SENDING) return;
-    const typed = input ? (input.value || '').trim() : '';
-    const q = typed || (AI_IMAGE ? '请看看这张图片，结合青大校园告诉我该怎么做。' : '');
+    const q = input ? (input.value || '').trim() : '';
     if (!q) { if (input) input.focus(); return; }
-    const image = AI_IMAGE;
-    AI_IMAGE = null;
-    renderImageBar();
     if (input) input.value = '';
-    aiSend(q, image);
+    aiSend(q);
   };
   if (send) send.onclick = submit;
   if (input) {
@@ -8780,24 +8751,9 @@ Pages.ai.after = function (route) {
       setTimeout(() => { try { input.focus(); } catch { /* noop */ } }, 240);
     }
   }
-  const cam = $('#ai-cam');
-  const file = $('#ai-file');
-  if (cam && file) cam.onclick = () => file.click();
-  if (file) file.onchange = async () => {
-    const f = file.files && file.files[0];
-    file.value = '';
-    if (!f) return;
-    try {
-      AI_IMAGE = await readImageFile(f);
-      renderImageBar();
-      if (input) input.focus();
-    } catch (e) { toast(e.message || '图片处理失败'); }
-  };
-  const clearImg = $('#ai-image-clear');
-  if (clearImg) clearImg.onclick = () => { AI_IMAGE = null; renderImageBar(); };
   const clear = $('#ai-clear');
   if (clear) clear.onclick = async () => {
-    if (await confirmBox('清空对话', '将删除本机保存的聊天记录。', '清空')) {
+    if (await confirmBox('清空对话', '将删除本机保存的问答记录。', '清空')) {
       State.data.chat = [];
       State.save();
       render();
@@ -8805,103 +8761,30 @@ Pages.ai.after = function (route) {
   };
 };
 
-async function aiSend(q, image) {
+async function aiSend(q) {
   if (AI_SENDING) return;
   q = String(q || '').trim();
   if (!q) return;
   AI_SENDING = true;
-  State.data.chat = (State.data.chat || []).concat([{ id: uid(), role: 'me', text: q, hasImage: !!image, ts: Date.now() }]).slice(-40);
+  State.data.chat = (State.data.chat || []).concat([{ id: uid(), role: 'me', text: q, ts: Date.now() }]).slice(-40);
   State.save();
   AI_TYPING = true;
   aiRedraw();
-  const redrawNow = () => {
-    AI_TYPING = false;
-    aiRedraw();
-  };
-  const local = image ? null : aiLocalAnswer(q);
-  // SDK 可能比页面初始化晚注入：提问时再刷新一次，避免误判为「端外」。
-  if (!TB.has('generateText')) { await sleep(320); TB.refresh(); }
-  const canAI = TB.has('generateText');
-  if (!canAI) {
-    await sleep(120);
-    const fallback = local
-      ? local.text + '\n\n（当前未连接贴吧 AI，以上为本地查询结果。）'
-      : '当前没有连接贴吧 AI 能力。\n请在贴吧 App 内打开小应用后重试；也可以先问我「今天有什么课」「哪里有空的教室」「还有多久放假」。';
-    State.data.chat = (State.data.chat || []).concat([{
-      id: uid(), role: 'ai', text: fallback,
-      links: local ? (local.links || []) : [{ label: '提建议', href: '#/feedback' }, { label: '常见问题', href: '#/tool/faq' }],
-      source: local ? (local.source || '本地查询') : '',
-      ts: Date.now()
-    }]).slice(-40);
-    State.save();
-    redrawNow();
-    AI_SENDING = false;
-    return;
-  }
-  const count = Store.get(AI_COUNT_KEY, { d: todayKey(), n: 0 });
-  if (count.d !== todayKey()) { count.d = todayKey(); count.n = 0; }
-  if (count.n >= 100) {
-    await sleep(200);
-    State.data.chat = (State.data.chat || []).concat([{
-      id: uid(), role: 'ai', text: '今天的 AI 问答次数（100 次）已经用完啦，明天再来。你也可以先看看常见问题，或提交建议告诉管理员。',
-      links: [{ label: '校园问答', href: '#/tool/faq' }, { label: '提建议', href: '#/feedback' }], ts: Date.now()
-    }]).slice(-40);
-    State.save();
-    redrawNow();
-    AI_SENDING = false;
-    return;
-  }
-  try {
-    const context = aiContext();
-    const textPrompt = '你是青岛大学学生自制的「青大导航」贴吧小应用助手。请用简洁中文回答，控制在 160 字以内，不要编造不确定的信息；涉及课程、通知、校历等以学校官方为准。\n\n【当前信息】' + context + '\n\n【用户问题】' + q;
-    const payload = image
-      ? { content: aiImagePrompt(q), image_data: image.data }
-      : { content: textPrompt };
-    const res = await TB.callAsync('generateText', payload);
-    const text = (res && (res.result || res.text)) || '抱歉，我这次没有组织好答案，请再问一次。';
-    count.n++;
-    Store.set(AI_COUNT_KEY, count);
-    State.data.chat = (State.data.chat || []).concat([{
-      id: uid(), role: 'ai', text: String(text).trim(), source: '贴吧 AI 生成', ts: Date.now()
-    }]).slice(-40);
-    State.save();
-    const n = earn(1, '使用智能助手', 'ai', 5);
-    if (n) addPointsToast(n, 'AI 问答');
-    redrawNow();
-  } catch (e) {
-    const why = (e && e.message) || '网络错误';
-    const quota = /次数|上限|limit/i.test(why);
-    const text = quota
-      ? '今天的 AI 生成次数（100 次）已经用完啦，明天再来。'
-      : (local
-        ? local.text + '\n\n（AI 暂时不可用：' + why + '；以上为本地查询结果。）'
-        : 'AI 暂时没有响应（' + why + '）。你可以稍后再试，或先看看常见问题。');
-    State.data.chat = (State.data.chat || []).concat([{
-      id: uid(), role: 'ai', text,
-      links: local ? (local.links || []) : [{ label: '常见问题', href: '#/tool/faq' }, { label: '提建议', href: '#/feedback' }],
-      source: local ? (local.source || '本地查询') : '',
-      ts: Date.now()
-    }]).slice(-40);
-    State.save();
-    redrawNow();
-  } finally {
-    AI_SENDING = false;
-  }
-}
-
-function aiContext() {
-  const d = new Date();
-  const week = teachingWeek();
-  const my = (State.data.myCourses || []).length;
-  const today = my ? myCourseRows().filter((c) => c.d === dayIndex() && courseActive(c, week)) : [];
-  return [
-    '今天：' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + weekdayName(dayIndex()),
-    '学期：' + (DATA.semester || ''),
-    '教学周：第 ' + week + ' 周',
-    '我的课程数：' + my,
-    my ? '今日课程：' + today.map((c) => c.c + '(' + c.s + '-' + c.e + '节 ' + (c.r || '教室待定') + ')').join('；') : '用户尚未导入课表',
-    '最近通知：' + NOTICES.slice(0, 3).map((n) => n.t).join('；')
-  ].join('\n');
+  await sleep(260);
+  const local = aiLocalAnswer(q);
+  AI_TYPING = false;
+  const text = local
+    ? local.text
+    : '这个问题我暂时没有查到。可以试试问我「今天有什么课」「哪里有空的教室」「还有多久放假」，或去校园问答看看常见问题。';
+  State.data.chat = (State.data.chat || []).concat([{
+    id: uid(), role: 'ai', text,
+    links: local ? (local.links || []) : [{ label: '校园问答', href: '#/tool/faq' }, { label: '提建议', href: '#/feedback' }],
+    source: local ? (local.source || '本地查询') : '',
+    ts: Date.now()
+  }]).slice(-40);
+  State.save();
+  aiRedraw();
+  AI_SENDING = false;
 }
 
 function aiLocalAnswer(q) {
