@@ -967,6 +967,7 @@
           '<div class="feature-card"><div class="fc-icon">🌊</div><b>青岛的四年</b><span>封校、核酸、海军节、校园跑，真实时间线会找上你</span></div>' +
         '</div>' +
       '</section>' +
+      '<p class="scope-note">这一版先把四十个月的日常、经济与选择做扎实；爱情、班委、学生会没有做成完整养成线，只以事件片段出现。<button class="scope-link" data-act="scope">范围说明 ›</button></p>' +
       '<div class="rank-foot">非官方校园同人作品 · 故事纯属虚构 · 结局与榜单仅供娱乐</div>'
   }
 
@@ -1403,6 +1404,16 @@
       '<div class="modal-actions"><button class="a-btn primary" data-act="close-modal">知道了</button></div>'
     )
   }
+  function openScope() {
+    openModal(
+      '<h3>这一版的重点与边界</h3>' +
+      '<p class="modal-sub">关于爱情、班委、学生会三条线</p>' +
+      '<p>这一版先把「四十个月怎么过」做扎实：每月预算、期末成绩、疫情时间线、毕业去向，以及毕业照那天谁会来。三条线如果都做成完整养成系统，单局会变得很长，也容易把经济与期末主线冲散，所以这次没有做。</p>' +
+      '<p>它们目前以事件片段出现：一次心动和「一面之缘」、恋爱纪念日、毕业照上的陪伴；班委在群里催填校园集结号、发月饼和粽子券、收综测材料；学生会的活动部、外快与竞选。你能遇见这些片段，但不能像主线一样长期经营一段关系或一个组织。</p>' +
+      '<p>这是有意的取舍，不是漏做。下一版如果继续，我们更倾向先选一条做深，而不是三条都浅尝辄止。想先看哪条，欢迎在「提建议」里说。</p>' +
+      '<div class="modal-actions"><button class="a-btn primary" data-act="close-modal">知道了</button></div>'
+    )
+  }
   function shareApp() {
     var text = '我在《青大模拟器》里走完了四年。封校、早八、四六级、毕业照，每一步都做过选择。来看看你的四年会通向哪里。'
     TB.share({
@@ -1477,6 +1488,7 @@
         openConfirm('清除本机进度？', '只清除当前这一局的存档，已解锁的结局册、榜单成绩与云端存档都会保留。', 'confirm-clear')
         break
       case 'about': openAbout(); break
+      case 'scope': openScope(); break
       case 'close-app': TB.close(); break
       case 'close-modal': closeModal(); break
       case 'confirm-start': removeKey(K.state); closeModal(); go('game'); break

@@ -506,6 +506,26 @@ body.in-tieba #stage { padding-top: calc(58px + var(--safe-top)); }
 .feature-card b { display: block; font-size: 12px; margin-top: 7px; }
 .feature-card span { display: block; color: var(--muted); font-size: 10px; line-height: 1.6; margin-top: 3px; }
 
+/* 首页范围说明：只留一行小字，点开看详情 */
+.scope-note {
+  margin: 13px 2px 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.8;
+}
+.scope-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mint);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.scope-link:active { opacity: 0.7; }
+
 /* ---------- 图鉴页 ---------- */
 .page-title {
   margin: 4px 0 3px;
