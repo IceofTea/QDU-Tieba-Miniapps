@@ -386,6 +386,8 @@
 
   function safeAvatar(url) {
     var u = String(url || '').trim()
+    // 贴吧头像可能是协议相对地址（//himg...），统一补成 https 再放行
+    if (/^\/\//.test(u)) u = 'https:' + u
     return /^https?:\/\//i.test(u) ? u.slice(0, 500) : ''
   }
 
@@ -1119,7 +1121,7 @@
     var initial = String(name || '同').trim().slice(0, 1) || '同'
     var url = safeAvatar(avatar)
     return '<span class="' + (cls || 'rank-avatar') + '">' +
-      (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '') +
+      (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : '') +
       '<i>' + esc(initial) + '</i></span>'
   }
   function rankRowHtml(r, i) {
@@ -1157,7 +1159,7 @@
       '<div class="rank-foot"><b>怎么上榜？</b>走到结局后自动提交，不玩修改器就能参与。<br>' +
       '结局图鉴看解锁数量；生活费结余看毕业时还剩多少；完成度把结局与校园传说一起算。<br>' +
       '毕业起薪看税前月薪；考研院校和保研去向按 985 / 211 / 本校 / 调剂换算成档位分。<br>' +
-      '榜单来自 QDU 公共社区，端内端外都能查看；同分时按提交时间排序。</div>'
+      '榜单来自 QDU 公共社区，端内端外都能查看；头像与昵称取自贴吧账号，未授权时用首字头像。同分时按提交时间排序。</div>'
   }
 
   async function loadRank(force) {
@@ -1201,7 +1203,7 @@
     var initial = TB.nick().slice(0, 1) || '青'
     return brandRow() +
       '<div class="me-card">' +
-        '<div class="me-avatar">' + (avatar ? '<img src="' + esc(avatar) + '" alt="">' : esc(initial)) + '</div>' +
+        '<div class="me-avatar">' + (avatar ? '<img src="' + esc(avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : '') + '<i>' + esc(initial) + '</i></div>' +
         '<div class="me-main"><b>' + esc(TB.nick()) + '</b><span>' + (TB.isInApp ? '贴吧账号 · 云端进度已开启' : '端外预览 · 进度只存本机') + '</span>' +
           '<span class="me-badge ' + (TB.isInApp ? '' : 'out') + '">' + (TB.isInApp ? '● 贴吧小应用' : '○ 浏览器预览') + '</span>' +
         '</div>' +
@@ -1621,6 +1623,17 @@
     App.ready = true
     if (!location.hash) location.hash = '#/home'
     onRoute()
+    // 贴吧 SDK 注入或用户信息可能晚于首帧：延迟补一次，避免榜单显示占位昵称
+    setTimeout(function () {
+      var wasInApp = TB.isInApp
+      if (!TB.isInApp) TB.init()
+      var changed = TB.refreshUser()
+      if (!changed && wasInApp === TB.isInApp) return
+      if (App.route === 'game' || App.route === 'classic') return
+      var modal = $('#modal')
+      if (modal && modal.firstElementChild) return
+      render()
+    }, 900)
   }
 
   init()

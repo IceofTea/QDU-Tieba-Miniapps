@@ -809,6 +809,7 @@ body.dark .rank-avatar { background: linear-gradient(145deg, #1e3a5f, #1d2c44); 
   margin-bottom: 12px;
 }
 .me-avatar {
+  position: relative;
   width: 58px;
   height: 58px;
   border-radius: 19px;
@@ -821,7 +822,8 @@ body.dark .rank-avatar { background: linear-gradient(145deg, #1e3a5f, #1d2c44); 
   color: #f8fbff;
   background: linear-gradient(145deg, #bfdbfe, #3b82f6 64%, #fbbf24 150%);
 }
-.me-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.me-avatar i { font-style: normal; line-height: 1; }
+.me-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .me-main { flex: 1; min-width: 0; }
 .me-main b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .me-main span { display: block; color: var(--sub); font-size: 10px; margin-top: 2px; }
