@@ -47,7 +47,7 @@ function meHome() {
         '<div class="profile-avatar">' + (avatar ? '<img src="' + escAttr(avatar) + '" alt="">' : esc(initials)) + '</div>' +
         '<div style="min-width:0;flex:1">' +
           '<div class="profile-name">' + esc(nick) + '</div>' +
-          '<div class="profile-sub">' + (TB.isInApp ? '贴吧用户 · ' + (TB.userId() ? TB.userId().slice(0, 18) + '…' : '已登录') : '端外预览模式 · 数据存本机') + '</div>' +
+          '<div class="profile-sub">' + (TB.isInApp ? '贴吧账号 · 昵称与头像已同步' : '端外预览模式 · 数据存本机') + '</div>' +
           '<div class="row" style="gap:6px;margin-top:5px"><span class="tag tag-accent">' + lv.cur.icon + ' ' + lv.cur.name + '</span>' +
             '<span class="tiny muted">云端同步：' + esc(synced) + '</span></div>' +
         '</div>' +
@@ -103,7 +103,7 @@ function meHome() {
         '<button class="btn btn-sm" id="me-copy">' + ico('link', 14) + ' 复制链接</button>' +
         (TB.has('closePage') ? '<button class="btn btn-sm" id="me-close">关闭页面</button>' : '') +
       '</div>' +
-      '<div class="tiny muted center" style="padding:22px 0 10px">青大百科贴吧小应用 · v1.6.0<br>内容来自 QDU-Wiki 开源社区</div>' +
+      '<div class="tiny muted center" style="padding:22px 0 10px">青大百科贴吧小应用 · v1.7.0<br>内容来自 QDU-Wiki 开源社区</div>' +
     '</div>'
   );
 }
@@ -366,9 +366,9 @@ function meSubmissions() {
         '<span class="tiny muted">' + esc(x.pageTitle || '') + '</span>' +
         '<span class="tiny muted" style="margin-left:auto">' + timeAgo(x.ts) + '</span></div>' +
         '<div class="small" style="margin-top:6px;white-space:pre-wrap">' + esc(x.text || '') + '</div>' +
-        '<div class="rev-foot"><span class="tag ' + (x.status === 'accepted' ? 'tag-accent' : '') + '">' +
-          (x.status === 'accepted' ? '已采纳' : '待整理') + '</span>' +
-          '<span class="tiny muted">管理员核实后会更新词条</span></div>' +
+        '<div class="rev-foot"><span class="tag ' + ((x.audit || 'pending') === 'approved' ? 'tag-accent' : '') + '">' +
+          ((x.audit || 'pending') === 'approved' ? '已通过' : (x.audit === 'rejected' ? '未通过' : '审核中')) + '</span>' +
+          '<span class="tiny muted">' + ((x.audit || 'pending') === 'approved' ? '已公开展示' : '通过后公开展示') + '</span></div>' +
       '</div>';
     }).join('') : emptyBox('📮', '还没有投稿。发现错误就告诉我们吧')) +
     '</div>';
@@ -513,7 +513,7 @@ function meAbout() {
       '<div class="brand-mark" style="width:56px;height:56px;font-size:28px;margin:0 auto 10px">百</div>' +
       '<div style="font-family:var(--serif);font-size:24px;font-weight:700">青大百科</div>' +
       '<div class="small muted" style="margin-top:3px">青岛大学校园生活百科全书 · 贴吧小应用</div>' +
-      '<div class="tag" style="margin-top:10px">v1.6.0</div>' +
+      '<div class="tag" style="margin-top:10px">v1.7.0</div>' +
     '</div>' +
     '<div class="card" style="margin-top:10px">' +
       '<div style="font-size:13px;font-weight:700;margin-bottom:6px">我们在做什么</div>' +

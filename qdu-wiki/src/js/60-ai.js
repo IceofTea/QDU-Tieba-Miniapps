@@ -26,6 +26,7 @@ const AI = {
   },
   clear() {
     this.messages = [];
+    try { Store.set(AI_CHAT_KEY, []); } catch { /* noop */ }
     this.load();
     this.save();
   }
@@ -132,10 +133,12 @@ Pages.ai = function (route) {
           '<span class="tiny muted" style="flex:1">已选择图片，可补充问题或直接发送</span>' +
           '<button class="icon-btn" id="ai-image-clear" aria-label="移除图片">✕</button>' +
         '</div>' +
-        '<button class="cam-btn" id="ai-cam" aria-label="拍照问">📷</button>' +
-        '<input type="file" accept="image/*" capture="environment" id="ai-file" hidden>' +
-        '<input class="input" id="ai-input" placeholder="问一个校园问题，或拍照问…" maxlength="300" enterkeyhint="send">' +
-        '<button class="btn btn-primary btn-icon" id="ai-send" aria-label="发送">' + ico('send', 18) + '</button>' +
+        '<div class="ai-input-row">' +
+          '<button class="cam-btn" id="ai-cam" aria-label="拍照问">📷</button>' +
+          '<input type="file" accept="image/*" capture="environment" id="ai-file" hidden>' +
+          '<input class="input" id="ai-input" placeholder="问一个校园问题，或拍照问…" maxlength="300" enterkeyhint="send">' +
+          '<button class="btn btn-primary btn-icon" id="ai-send" aria-label="发送">' + ico('send', 18) + '</button>' +
+        '</div>' +
       '</div>' +
       '<div class="ai-note">AI 生成内容仅供参考 · 今日已用 ' + used + '/100 次 · 重要信息以学校官网为准</div>' +
     '</div>'
@@ -214,7 +217,10 @@ Pages.ai.after = function (route) {
   if (clear) clear.onclick = async () => {
     if (await confirmBox('清空对话', '会清空本机的 AI 对话记录，确定吗？', '清空')) {
       AI.clear();
-      render();
+      const box = $('#ai-msgs');
+      if (box) box.innerHTML = AI.messages.map((m) => aiBubble(m)).join('');
+      if (input) input.value = '';
+      toast('已清空对话');
     }
   };
   const clearPage = $('#ai-clear-page');
@@ -242,7 +248,9 @@ async function askAI(q, ctxPage, image) {
   let usedAI = false;
 
   try {
-    if (!TB.has('generateText')) throw new Error('端外无 AI 能力');
+    TB.refresh();
+    if (!TB.has('generateText')) { await sleep(320); TB.refresh(); }
+    if (!TB.has('generateText')) throw new Error('未检测到贴吧 AI 能力');
     if (used >= 100) throw new Error('今日模型生成次数已用完');
     const payload = image
       ? { content: aiBuildImagePrompt(q), image_data: image.data }
@@ -257,11 +265,18 @@ async function askAI(q, ctxPage, image) {
     if (n) { /* 静默 */ }
     State.save();
   } catch (e) {
-    answer = image
-      ? '图片理解需要在贴吧 App 内使用（平台能力）。\n\n你仍然可以：\n· 用文字描述图片里的内容再问我\n· 去词条页查看相关百科资料'
-      : aiLocalAnswer(q, results);
-    if (e && e.message && /次数/.test(e.message)) {
+    const why = (e && e.message) || '网络错误';
+    if (image) {
+      answer = '图片理解需要在贴吧 App 内使用（平台能力）。\n\n你仍然可以：\n· 用文字描述图片里的内容再问我\n· 去词条页查看相关百科资料';
+    } else {
+      answer = aiLocalAnswer(q, results);
+    }
+    if (/次数|上限/.test(why)) {
       answer = '今天的 AI 生成次数已用完（平台限制 100 次/天）。\n\n' + answer;
+    } else if (TB.isInApp) {
+      answer = 'AI 调用失败（' + why + '）。\n\n' + answer;
+    } else {
+      answer = '当前不在贴吧 App 内，AI 生成能力不可用。\n\n' + answer;
     }
   }
 

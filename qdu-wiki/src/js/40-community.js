@@ -383,7 +383,11 @@ async function loadCommunityRank(body) {
       Rank.list(4, 1, 30),
       Rank.self(4)
     ]);
-    const list = (listRes && listRes.rank_list) || [];
+    const list = ((listRes && listRes.rank_list) || [])
+      .slice()
+      .sort((a, b) => Number(b.score || 0) - Number(a.score || 0) ||
+        String(a.user_name || '').localeCompare(String(b.user_name || ''), 'zh'))
+      .map((r, i) => Object.assign({}, r, { rank: i + 1 }));
     const selfBox = $('#rank-self');
     if (selfBox && self && self.in_rank) {
       selfBox.innerHTML = '<div class="card" style="background:var(--gold-soft);border-color:transparent;margin-bottom:12px">' +

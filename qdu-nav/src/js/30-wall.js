@@ -392,6 +392,15 @@ function renderWallDetail(post) {
   ) : '';
 
   box.innerHTML =
+    ((post.resource && post.resource.audit) === 'pending'
+      ? '<div class="card" style="margin-bottom:10px;background:var(--gold-soft);border-color:transparent;padding:12px 14px">' +
+          '<div style="font-size:12px;font-weight:700">⏳ 审核中，仅自己可见</div>' +
+          '<div class="tiny muted" style="margin-top:4px;line-height:1.7">内容已提交审核，通过后会公开展示；审核不通过不会公开。</div></div>'
+      : ((post.resource && post.resource.audit) === 'rejected'
+        ? '<div class="card" style="margin-bottom:10px;background:#fdecec;border-color:transparent;padding:12px 14px">' +
+            '<div style="font-size:12px;font-weight:700">未通过审核</div>' +
+            '<div class="tiny muted" style="margin-top:4px;line-height:1.7">该内容未通过审核，仅自己可见。请修改后重新发布。</div></div>'
+        : '')) +
     '<div class="card" style="padding:16px">' +
       '<div class="row"><span class="post-tag" style="' + (kind ? 'background:' + kind.color + '1a;color:' + kind.color : '') + '">' +
         (kind ? kind.icon + ' ' + esc(kind.name) : part.icon + ' ' + esc(part.name)) + '</span>' +
@@ -409,6 +418,7 @@ function renderWallDetail(post) {
         '<button data-detail-like class="' + (liked ? 'on' : '') + '">👍 ' + (post.likes || 0) + '</button>' +
         '<button data-detail-reply>💬 ' + (post.repliesLoading ? '加载中' : replies.length + ' 回复') + '</button>' +
         '<button data-detail-card>🖼 卡片</button>' +
+        ((post.resource && post.resource.thread_url) ? '<button data-detail-thread>↗ 贴吧原帖</button>' : '') +
         '<button data-detail-tieba>↗ 分享到贴吧</button>' +
         '<button data-detail-report>⚑ 举报</button>' +
       '</div>' +
@@ -467,6 +477,8 @@ function renderWallDetail(post) {
   };
   const tieba = box.querySelector('[data-detail-tieba]');
   if (tieba) tieba.onclick = () => TB.discussPost(post);
+  const thread = box.querySelector('[data-detail-thread]');
+  if (thread) thread.onclick = () => openExternal(post.resource.thread_url, '贴吧原帖');
   const cardBtn = box.querySelector('[data-detail-card]');
   if (cardBtn) cardBtn.onclick = () => openWallPoster(post);
   const report = box.querySelector('[data-detail-report]');
@@ -666,7 +678,7 @@ async function sendWallReply(post) {
     const n = earn(2, '回复校园墙', 'reply', 5);
     State.save();
     if (n) addPointsToast(n, '回复');
-    toast('回复成功');
+    toast('回复已提交，审核通过后公开');
     renderWallDetail(post);
   } catch (e) {
     toast('回复失败：' + (e.message || '网络错误'));
@@ -795,28 +807,74 @@ function openComposer(kind) {
         if (resource.need) summary.push('还缺：' + resource.need + ' 人');
         if (resource.contact) summary.push('联系方式：' + resource.contact);
         const fullContent = contentVal + (summary.length ? '\n\n' + summary.join(' · ') : '');
-        btn.disabled = true; btn.textContent = '发布中…';
-        try {
+        if (!TB.has('publishCanvasPost')) {
+          toast('请在贴吧 App 内发布：内容会先进入审核');
+          return;
+        }
+        btn.disabled = true; btn.textContent = '准备发布…';
+        const anonymous = card.querySelector('#cp-anon').checked;
+        const postData = {
+          title: titleVal,
+          content: fullContent,
+          tag: cur,
+          type: 'normal',
+          anonymous,
+          author: anonymous ? '匿名同学' : TB.nick(),
+          resource
+        };
+        const saveRow = async (threadUrl) => {
           const row = await Wall.create({
             title: titleVal,
             content: fullContent,
             tag: cur,
             type: 'normal',
-            anonymous: card.querySelector('#cp-anon').checked,
-            resource
+            anonymous,
+            author: anonymous ? '匿名同学' : TB.nick(),
+            resource: Object.assign({}, resource, {
+              source: 'tieba-post',
+              thread_url: threadUrl || ''
+            })
           });
-          State.data.myPosts.unshift({ id: (row && row.id) || uid(), title: titleVal, text: contentVal, ts: Date.now() });
+          State.data.myPosts.unshift({
+            id: (row && row.id) || uid(), title: titleVal, text: contentVal,
+            ts: Date.now(), audit: 'pending', threadUrl: threadUrl || ''
+          });
           State.data.myPosts = State.data.myPosts.slice(0, 50);
           const n = earn(5, '发布互助帖', 'post', 3);
           State.save();
+          if (n) addPointsToast(n, '发布');
+          return row;
+        };
+        try {
+          const canvas = document.createElement('canvas');
+          drawWallPoster(canvas, Object.assign({}, postData, {
+            author: anonymous ? '匿名同学' : TB.nick(),
+            likes: 0,
+            replies: []
+          }));
+          let synced = false;
+          const onSuccess = async (res) => {
+            if (synced) return;
+            synced = true;
+            try {
+              await saveRow(res && res.thread_url);
+              toast('已发布到贴吧，内容进入审核，通过后公开展示');
+            } catch (e) {
+              toast('贴吧已发布，但社区同步失败：' + (e.message || '网络错误'));
+            }
+          };
+          await TB.callAsync('publishCanvasPost', {
+            canvas,
+            title: titleVal,
+            content: fullContent + '\n\n——来自「青大导航」校园墙',
+            url_query: { target_page: 'wall' },
+            onSuccess
+          });
           closeModal();
-          toast('发布成功' + (n ? ' +' + n + ' 积分' : ''));
-          TB.haptic();
-          if (row && row.id) Router.go('#/wall/' + row.id);
-          else render();
+          toast('已打开贴吧发帖页；发布成功后自动进入审核');
         } catch (e) {
           btn.disabled = false; btn.textContent = '发布';
-          toast('发布失败：' + (e.message || '网络错误'));
+          toast('发布失败：' + (e.message || '请重试'));
         }
       };
     }

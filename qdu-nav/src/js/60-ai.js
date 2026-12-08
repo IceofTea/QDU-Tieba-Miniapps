@@ -64,7 +64,7 @@ function aiWelcome() {
 Pages.ai = function (route) {
   const preset = route && route.query ? route.query.q : '';
   const chat = (State.data.chat || []).filter((m) => m && m.role && m.text);
-  return '<div class="ai-page" style="height:calc(100vh - var(--safe-top) - 8px);overflow:hidden">' +
+  return '<div class="ai-page" style="height:calc(100dvh - var(--safe-top) - 56px);overflow:hidden">' +
     '<div class="detail-top" style="flex:0 0 auto">' +
       '<button class="icon-btn" data-nav="back" aria-label="返回">' + ico('back', 18) + '</button>' +
       '<div class="grow"><div class="detail-top-title" style="opacity:1">智能助手</div></div>' +
@@ -75,16 +75,18 @@ Pages.ai = function (route) {
       ['今天有什么课', '下一节课在哪', '找空教室', '放假倒计时', '今天吃什么', '怎么转专业', '校园卡丢了怎么办'].map((q) =>
         '<button class="chip" data-ai-chip="' + escAttr(q) + '">' + esc(q) + '</button>').join('') +
     '</div>' +
-    '<div class="ai-input" style="flex:0 0 auto;padding:6px 12px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
+    '<div class="ai-input" style="flex:0 0 auto;padding:6px 12px 10px">' +
       '<div class="ai-image-bar" id="ai-image-bar" style="display:none">' +
         '<img id="ai-image-preview" alt="待发送图片">' +
         '<span class="tiny muted" style="flex:1">已选择图片，可补充问题或直接发送</span>' +
         '<button class="icon-btn" id="ai-image-clear" aria-label="移除图片">✕</button>' +
       '</div>' +
-      '<button class="cam-btn" id="ai-cam" aria-label="拍照问">📷</button>' +
-      '<input type="file" accept="image/*" capture="environment" id="ai-file" hidden>' +
-      '<input class="input" id="ai-input" placeholder="问点什么，或拍照问…" maxlength="200" value="' + escAttr(preset) + '" autocomplete="off">' +
-      '<button class="btn btn-primary btn-icon" id="ai-send" aria-label="发送">' + ico('send', 17) + '</button>' +
+      '<div class="ai-input-row">' +
+        '<button class="cam-btn" id="ai-cam" aria-label="拍照问">📷</button>' +
+        '<input type="file" accept="image/*" capture="environment" id="ai-file" hidden>' +
+        '<input class="input" id="ai-input" placeholder="问点什么，或拍照问…" maxlength="200" value="' + escAttr(preset) + '" autocomplete="off">' +
+        '<button class="btn btn-primary btn-icon" id="ai-send" aria-label="发送">' + ico('send', 17) + '</button>' +
+      '</div>' +
     '</div>' +
     '<div class="ai-note">回答由 AI 生成，校园数据仅供参考<br>每日 AI 问答上限 100 次</div>' +
   '</div>';
@@ -136,6 +138,9 @@ function bindAiLinks() {
 
 Pages.ai.after = function (route) {
   bindAiLinks();
+  $$('[data-ai-chip]').forEach((btn) => {
+    btn.onclick = () => aiSend(btn.getAttribute('data-ai-chip'));
+  });
   aiScrollBottom();
   const input = $('#ai-input');
   const send = $('#ai-send');
@@ -209,24 +214,18 @@ async function aiSend(q, image) {
     aiRedraw();
   };
   const local = image ? null : aiLocalAnswer(q);
-  if (local) {
-    await sleep(360);
+  // SDK 可能比页面初始化晚注入：提问时再刷新一次，避免误判为「端外」。
+  if (!TB.has('generateText')) { await sleep(320); TB.refresh(); }
+  const canAI = TB.has('generateText');
+  if (!canAI) {
+    await sleep(120);
+    const fallback = local
+      ? local.text + '\n\n（当前未连接贴吧 AI，以上为本地查询结果。）'
+      : '当前没有连接贴吧 AI 能力。\n请在贴吧 App 内打开小应用后重试；也可以先问我「今天有什么课」「哪里有空的教室」「还有多久放假」。';
     State.data.chat = (State.data.chat || []).concat([{
-      id: uid(), role: 'ai', text: local.text, links: local.links || [], source: local.source || '', ts: Date.now()
-    }]).slice(-40);
-    State.save();
-    redrawNow();
-    AI_SENDING = false;
-    return;
-  }
-  if (!TB.isInApp || !TB.has('generateText')) {
-    await sleep(260);
-    State.data.chat = (State.data.chat || []).concat([{
-      id: uid(), role: 'ai',
-      text: image
-        ? '拍照问需要在贴吧 App 内使用（平台 AI 图片理解能力）。\n你可以先用文字描述图片里的内容，比如「这张课程表周三有什么课」。'
-        : '这个问题我暂时没有把握。可以试试问我「今天有什么课」「哪里有空的教室」「还有多久放假」，或者去校园墙问问同学。\n在贴吧 App 内打开，可以使用完整的 AI 问答能力。',
-      links: image ? [] : [{ label: '去校园墙', href: '#/wall' }, { label: '常见问题', href: '#/tool/faq' }],
+      id: uid(), role: 'ai', text: fallback,
+      links: local ? (local.links || []) : [{ label: '去校园墙', href: '#/wall' }, { label: '常见问题', href: '#/tool/faq' }],
+      source: local ? (local.source || '本地查询') : '',
       ts: Date.now()
     }]).slice(-40);
     State.save();
@@ -265,10 +264,18 @@ async function aiSend(q, image) {
     if (n) addPointsToast(n, 'AI 问答');
     redrawNow();
   } catch (e) {
+    const why = (e && e.message) || '网络错误';
+    const quota = /次数|上限|limit/i.test(why);
+    const text = quota
+      ? '今天的 AI 生成次数（100 次）已经用完啦，明天再来。'
+      : (local
+        ? local.text + '\n\n（AI 暂时不可用：' + why + '；以上为本地查询结果。）'
+        : 'AI 暂时没有响应（' + why + '）。你可以稍后再试，或先看看常见问题。');
     State.data.chat = (State.data.chat || []).concat([{
-      id: uid(), role: 'ai',
-      text: 'AI 暂时没有响应（' + (e.message || '网络错误') + '）。你可以稍后再试，或先看看常见问题。',
-      links: [{ label: '常见问题', href: '#/tool/faq' }, { label: '校园墙', href: '#/wall' }], ts: Date.now()
+      id: uid(), role: 'ai', text,
+      links: local ? (local.links || []) : [{ label: '常见问题', href: '#/tool/faq' }, { label: '校园墙', href: '#/wall' }],
+      source: local ? (local.source || '本地查询') : '',
+      ts: Date.now()
     }]).slice(-40);
     State.save();
     redrawNow();

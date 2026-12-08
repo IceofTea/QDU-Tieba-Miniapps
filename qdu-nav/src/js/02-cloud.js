@@ -14,15 +14,24 @@ const TB = {
       try { this.user = this.sdk.getUserInfo() || null; } catch { this.user = null; }
     }
   },
-  has(name) { return !!(this.sdk && typeof this.sdk[name] === 'function'); },
+  has(name) { return !!(window.tieba && typeof window.tieba[name] === 'function'); },
+  refresh() {
+    try { this.sdk = window.tieba || null; } catch { this.sdk = null; }
+    if (this.sdk && typeof this.sdk.getUserInfo === 'function') {
+      this.isInApp = true;
+      document.body.classList.add('in-tieba');
+      try { this.user = this.sdk.getUserInfo() || this.user; } catch { /* noop */ }
+    }
+    return this.sdk;
+  },
   call(name) {
     if (!this.has(name)) return null;
-    try { return this.sdk[name].apply(this.sdk, Array.prototype.slice.call(arguments, 1)); }
+    try { return window.tieba[name].apply(window.tieba, Array.prototype.slice.call(arguments, 1)); }
     catch (e) { console.warn('[tieba]', name, e); return null; }
   },
   async callAsync(name) {
     if (!this.has(name)) return null;
-    try { return await this.sdk[name].apply(this.sdk, Array.prototype.slice.call(arguments, 1)); }
+    try { return await window.tieba[name].apply(window.tieba, Array.prototype.slice.call(arguments, 1)); }
     catch (e) { console.warn('[tieba]', name, e); throw e; }
   },
   nick() { return (this.user && (this.user.user_name || this.user.uid)) || '贴吧同学'; },
@@ -219,6 +228,8 @@ const Wall = {
     let q = 'wall_posts?select=*&order=created_at.desc&limit=' + limit;
     if (tag === 'all') q += '&tag=' + WALL_EXCLUDE;
     else q += '&tag=eq.' + encodeURIComponent(tag);
+    // 公开可见：审核通过，或历史数据未设置审核状态（兼容旧帖）
+    q += '&or=(resource->>audit.eq.approved,resource->>audit.is.null)';
     const posts = await sbFetch(q);
     const list = Array.isArray(posts) ? posts : [];
     if (opt.withReplies === false) {
@@ -228,7 +239,7 @@ const Wall = {
     const ids = list.map((p) => p.id);
     if (ids.length) {
       try {
-        replies = await sbFetch('wall_replies?post_id=in.(' + ids.join(',') + ')&select=*&order=created_at.asc&limit=1000');
+        replies = await sbFetch('wall_replies?post_id=in.(' + ids.join(',') + ')&or=(reply_to.is.null,reply_to.eq.approved)&select=*&order=created_at.asc&limit=1000');
       } catch { replies = []; }
     }
     const map = {};
@@ -248,7 +259,7 @@ const Wall = {
   },
   async getReplies(id) {
     try {
-      const rows = await sbFetch('wall_replies?post_id=eq.' + Number(id) + '&select=*&order=created_at.asc&limit=100', { timeout: 20000 });
+      const rows = await sbFetch('wall_replies?post_id=eq.' + Number(id) + '&or=(reply_to.is.null,reply_to.eq.approved)&select=*&order=created_at.asc&limit=100', { timeout: 20000 });
       return Array.isArray(rows) ? rows : [];
     } catch { return []; }
   },
@@ -256,7 +267,7 @@ const Wall = {
     const ids = (posts || []).map((p) => p.id).filter(Boolean);
     if (!ids.length) return {};
     try {
-      const rows = await sbFetch('wall_replies?post_id=in.(' + ids.join(',') + ')&select=*&order=created_at.asc&limit=1000', { timeout: 20000 });
+      const rows = await sbFetch('wall_replies?post_id=in.(' + ids.join(',') + ')&or=(reply_to.is.null,reply_to.eq.approved)&select=*&order=created_at.asc&limit=1000', { timeout: 20000 });
       const map = {};
       for (const r of (Array.isArray(rows) ? rows : [])) {
         if (!map[r.post_id]) map[r.post_id] = [];
@@ -284,7 +295,8 @@ const Wall = {
       anonymous: !!payload.anonymous,
       vote: payload.vote || null
     };
-    if (payload.resource) body.resource = payload.resource;
+    if (payload.resource) body.resource = Object.assign({}, payload.resource, { audit: 'pending' });
+    else body.resource = { audit: 'pending' };
     const rows = await sbFetch('wall_posts', { method: 'POST', body });
     return Array.isArray(rows) ? rows[0] : rows;
   },
@@ -298,7 +310,9 @@ const Wall = {
     const body = {
       post_id: Number(postId),
       author: String(TB.nick() || '匿名同学').slice(0, 24),
-      content: String(content || '').slice(0, 1000)
+      content: String(content || '').slice(0, 1000),
+      // reply_to 复用为审核状态：pending / approved / rejected；历史数据为 null（视为已通过）
+      reply_to: 'pending'
     };
     const rows = await sbFetch('wall_replies', { method: 'POST', body });
     return Array.isArray(rows) ? rows[0] : rows;

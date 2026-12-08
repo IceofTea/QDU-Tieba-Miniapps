@@ -49,7 +49,6 @@ const ME_CAL = { y: new Date().getFullYear(), m: new Date().getMonth() };
 function meMainPage() {
   const signed = State.data.lastSign === todayKey();
   const avatar = TB.avatar();
-  const uid = TB.userId();
   const favCount = (State.data.favs || []).length;
   const points = Number(State.data.points) || 0;
   const streak = Number(State.data.streak) || 0;
@@ -77,7 +76,7 @@ function meMainPage() {
           '<div class="me-avatar">' + (avatar ? '<img src="' + escAttr(avatar) + '" alt="">' : esc((TB.nick() || '青').slice(0, 1))) + '</div>' +
           '<div class="me-info">' +
             '<div class="me-name">' + esc(TB.nick()) + '</div>' +
-            '<div class="me-sub">' + (uid ? '贴吧 UID · ' + esc(uid) : '在贴吧 App 内打开可同步昵称与头像') + '</div>' +
+            '<div class="me-sub">' + (TB.avatar() ? '贴吧账号 · 昵称与头像已同步' : '在贴吧 App 内打开可同步昵称与头像') + '</div>' +
             '<div class="me-level-row"><span class="me-level">Lv.' + level.lv + ' ' + level.name + '</span>' +
               '<span class="me-level-bar"><i style="width:' + level.pct + '%"></i></span></div>' +
           '</div>' +
@@ -136,7 +135,7 @@ function meMainPage() {
             '<span class="tiny muted">30 个高频问题</span></span><span class="menu-arrow">›</span></button>' +
           '<button class="menu-item" style="width:100%;text-align:left" data-nav="#/about"><span class="menu-ico">ℹ️</span>' +
             '<span style="flex:1"><span style="display:block;font-size:13px;font-weight:600">关于青大导航</span>' +
-            '<span class="tiny muted">v1.15.0 · 数据来源与致谢</span></span><span class="menu-arrow">›</span></button>' +
+            '<span class="tiny muted">v1.17.0 · 数据来源与致谢</span></span><span class="menu-arrow">›</span></button>' +
         '</div></div>' +
 
       '<div class="me-sync-line"><span class="ms-dot ' + (State.data.cloudError ? 'err' : (State.data.cloudSynced ? 'ok' : '')) + '"></span>' +
@@ -148,7 +147,7 @@ function meMainPage() {
         '<button class="btn btn-sm btn-soft" style="flex:1" id="me-invite">邀请好友</button>' +
         '<button class="btn btn-sm" style="flex:0 0 58px" id="me-about" aria-label="关于">ℹ️</button>' +
       '</div>' +
-      '<div class="tiny muted center" style="padding:20px 0 12px;line-height:1.8">青大导航 · 贴吧小应用 v1.15.0<br>' +
+      '<div class="tiny muted center" style="padding:20px 0 12px;line-height:1.8">青大导航 · 贴吧小应用 v1.17.0<br>' +
         '数据本地优先 · 云端仅保存你的个人设置与内容</div>' +
     '</div>';
 }
@@ -347,9 +346,10 @@ function mePostsPage() {
     '<div class="page" style="padding-top:4px">' +
       (list.length ? '<div class="card card-flat" style="padding:2px 14px;margin-top:8px">' + list.map((p) => (
         '<button class="list-item" style="width:100%;text-align:left" data-my-post="' + escAttr(p.id) + '">' +
-          '<div class="list-main"><div class="list-title" style="font-size:13px">' + esc(p.title || '无标题') + '</div>' +
+          '<div class="list-main"><div class="list-title" style="font-size:13px">' + esc(p.title || '无标题') +
+            (p.audit === 'pending' ? '<span class="tag tag-gold" style="margin-left:6px;font-size:9px">审核中</span>' : '') + '</div>' +
           '<div class="list-desc">' + esc(String(p.text || '').slice(0, 60)) + '</div>' +
-          '<div class="tiny muted" style="margin-top:4px">' + timeAgo(p.ts) + '</div></div>' +
+          '<div class="tiny muted" style="margin-top:4px">' + timeAgo(p.ts) + (p.audit === 'pending' ? ' · 审核通过后公开' : '') + '</div></div>' +
           '<span class="menu-arrow">›</span></button>'
       )).join('') + '</div>' : '<div class="card" style="margin-top:14px;text-align:center;padding:28px 18px">' +
         '<div style="font-size:38px">📝</div><div style="font-size:14px;font-weight:700;margin-top:8px">还没有发过帖子</div>' +
@@ -563,7 +563,7 @@ function meSettingsPage() {
         '· 校园墙内容会公开显示，请勿发布隐私信息。<br>' +
         '· 清空本机数据不会删除已发布的校园墙帖子。' +
       '</div></div>' +
-      '<div class="tiny muted center" style="padding:18px 0">青大导航 v1.15.0 · Build ' + String(DATA.gen || '').replace(/-/g, '') + '</div>' +
+      '<div class="tiny muted center" style="padding:18px 0">青大导航 v1.17.0 · Build ' + String(DATA.gen || '').replace(/-/g, '') + '</div>' +
     '</div>';
 }
 

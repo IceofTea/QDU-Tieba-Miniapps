@@ -165,12 +165,42 @@ function toast(msg, ms) {
 
 /* ---------- 弹层 ---------- */
 let modalCloser = null;
+let modalVvBound = false;
+/** 键盘弹出时 visualViewport 会缩小：让弹层跟随可视区域，避免 note / 投稿编辑区被键盘盖住。 */
+function fitModalToViewport() {
+  const box = $('#modal');
+  if (!box || !box.classList.contains('open')) return;
+  const vv = window.visualViewport;
+  if (!vv) return;
+  box.style.top = vv.offsetTop + 'px';
+  box.style.height = vv.height + 'px';
+  box.style.bottom = 'auto';
+}
+function bindModalViewport() {
+  if (modalVvBound) return;
+  const vv = window.visualViewport;
+  if (!vv) return;
+  vv.addEventListener('resize', fitModalToViewport);
+  vv.addEventListener('scroll', fitModalToViewport);
+  modalVvBound = true;
+}
+function unbindModalViewport() {
+  const vv = window.visualViewport;
+  const box = $('#modal');
+  if (box) { box.style.top = ''; box.style.height = ''; box.style.bottom = ''; }
+  if (!vv || !modalVvBound) return;
+  vv.removeEventListener('resize', fitModalToViewport);
+  vv.removeEventListener('scroll', fitModalToViewport);
+  modalVvBound = false;
+}
 function openModal(innerHtml, opts) {
   opts = opts || {};
   const box = $('#modal');
   if (!box) return;
   box.innerHTML = '<div class="modal-card">' + innerHtml + '</div>';
   box.classList.add('open');
+  bindModalViewport();
+  fitModalToViewport();
   box.onclick = (e) => { if (e.target === box) closeModal(); };
   modalCloser = closeModal;
   if (opts.onMount) {
@@ -183,6 +213,7 @@ function closeModal() {
   if (!box) return;
   box.classList.remove('open');
   box.innerHTML = '';
+  unbindModalViewport();
   modalCloser = null;
 }
 function modalShell(title, body, actionsHtml) {
@@ -218,7 +249,13 @@ function promptBox(title, label, value, placeholder, multiline) {
     ), {
       onMount(card) {
         const el = card.querySelector('#prompt-input');
-        if (el) setTimeout(() => { try { el.focus(); } catch { /* noop */ } }, 120);
+        if (el) setTimeout(() => {
+          try { el.focus(); } catch { /* noop */ }
+          fitModalToViewport();
+          setTimeout(() => {
+            try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch { /* noop */ }
+          }, 280);
+        }, 120);
       }
     });
   });

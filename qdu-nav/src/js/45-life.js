@@ -602,7 +602,7 @@ function officialPage() {
         '<div class="section"><div class="section-head"><div class="section-title" style="font-size:14px">' + esc(g.name) + '</div>' +
           '<div class="section-sub">' + sites.length + ' 个入口</div></div>' +
           '<div class="menu">' + sites.map((s) => (
-            '<button class="menu-item" style="width:100%;text-align:left" data-site="' + escAttr(s.url) + '">' +
+            '<button class="menu-item" style="width:100%;text-align:left" data-site="' + escAttr(s.url) + '" data-site-name="' + escAttr(s.name) + '">' +
               '<span class="menu-ico">' + (s.featured ? '⭐' : '🔗') + '</span>' +
               '<span style="min-width:0;flex:1"><span style="display:block;font-size:13px;font-weight:600">' + esc(s.name) + '</span>' +
               '<span class="tiny muted" style="display:block;margin-top:2px;line-height:1.5">' + esc(s.desc || '') + '</span></span>' +
@@ -612,7 +612,7 @@ function officialPage() {
       '<div class="section"><div class="section-head"><div class="section-title" style="font-size:14px">学院官网 · ' + filtColleges.length + '</div>' +
         '<div class="section-sub">按学院查官网</div></div>' +
         '<div class="homewords" style="display:flex;flex-wrap:wrap;gap:7px">' +
-          filtColleges.map((c) => '<button class="chip" data-site="' + escAttr(c.url) + '">' + esc(c.name.replace('学院', '')) + '</button>').join('') +
+          filtColleges.map((c) => '<button class="chip" data-site="' + escAttr(c.url) + '" data-site-name="' + escAttr(c.name) + '">' + esc(c.name.replace('学院', '')) + '</button>').join('') +
         '</div></div>' +
       (!filtGroups.length && !filtColleges.length ? emptyBox('🔍', '没有找到相关入口') : '') +
       '<div class="card card-flat" style="margin-top:14px"><div class="tiny muted" style="line-height:1.8">' +
@@ -626,7 +626,7 @@ function officialAfter() {
   const input = $('#site-search');
   if (input) input.addEventListener('input', debounce(() => { SITE_Q = input.value; render(); }, 220));
   $$('[data-site]').forEach((btn) => {
-    btn.onclick = () => openExternal(btn.getAttribute('data-site'));
+    btn.onclick = () => openExternal(btn.getAttribute('data-site'), btn.getAttribute('data-site-name') || '学校官网');
   });
   $$('[data-call]').forEach((btn) => {
     btn.onclick = () => {
@@ -1128,7 +1128,7 @@ function aboutPage() {
       '<div class="card" style="text-align:center;padding:24px 18px">' +
         '<div style="width:64px;height:64px;border-radius:18px;margin:0 auto;background:var(--brand);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:28px;font-weight:800">导</div>' +
         '<div style="font-family:var(--serif);font-size:22px;font-weight:800;margin-top:10px">青大导航</div>' +
-        '<div class="tiny muted" style="margin-top:3px">贴吧小应用 · v1.15.0</div>' +
+        '<div class="tiny muted" style="margin-top:3px">贴吧小应用 · v1.17.0</div>' +
         '<div class="small muted" style="margin-top:8px;line-height:1.7">把课表、空教室、校园墙、记账、绩点<br>装进一个贴吧小应用</div>' +
         '<div class="row" style="gap:8px;justify-content:center;margin-top:12px">' +
           '<span class="tag">非官方</span><span class="tag tag-gold">公益开源</span><span class="tag tag-accent">数据本地优先</span>' +
@@ -1172,7 +1172,7 @@ function aboutPage() {
         '<div class="menu">' +
           '<button class="menu-item" style="width:100%;text-align:left" data-open="https://github.com/iceoftea/QDU-Nav"><span class="menu-ico">🐙</span><span style="flex:1">GitHub 仓库</span><span class="menu-arrow">↗</span></button>' +
           '<button class="menu-item" style="width:100%;text-align:left" data-open="https://github.com/iceoftea/QDU-Wiki"><span class="menu-ico">📖</span><span style="flex:1">QDU-Wiki 百科</span><span class="menu-arrow">↗</span></button>' +
-          '<button class="menu-item" style="width:100%;text-align:left" data-open="https://tieba.baidu.com/f?kw=%E9%9D%92%E5%B2%9B%E5%A4%A7%E5%AD%A6"><span class="menu-ico">💬</span><span style="flex:1">去青大贴吧反馈</span><span class="menu-arrow">↗</span></button>' +
+          '<button class="menu-item" style="width:100%;text-align:left" data-nav="#/wall"><span class="menu-ico">💬</span><span style="flex:1">去校园墙反馈</span><span class="menu-arrow">›</span></button>' +
           '<button class="menu-item" style="width:100%;text-align:left" id="about-copy"><span class="menu-ico">🔗</span><span style="flex:1">复制应用链接</span><span class="menu-arrow">›</span></button>' +
           (TB.has('closePage') ? '<button class="menu-item" style="width:100%;text-align:left" id="about-close"><span class="menu-ico">👋</span><span style="flex:1">关闭小应用，返回贴吧</span><span class="menu-arrow">›</span></button>' : '') +
         '</div></div>' +

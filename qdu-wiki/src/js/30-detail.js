@@ -396,14 +396,23 @@ async function loadComments(page, force) {
     WikiCloud.bumpView(thread);
     const comments = await WikiCloud.comments(thread.id);
     if (!Array.isArray(comments)) throw new Error('bad data');
-    if (countEl) countEl.textContent = comments.length ? comments.length + (en ? ' comments' : ' 条') : '';
+    // 本地待审评论：后端只返回已通过内容，自己刚发的先在本机展示为「审核中」
+    const localPending = (State.data.myComments || [])
+      .filter((x) => x && x.page === page.i && x.pending)
+      .filter((x) => !comments.some((c) => plainText(c.content) === x.text))
+      .map((x) => ({
+        id: 'local-' + x.id, author: '我', content: x.text,
+        created_at: new Date(x.ts || Date.now()).toISOString(), pending: true, likes: 0
+      }));
+    const allComments = comments.concat(localPending);
+    if (countEl) countEl.textContent = allComments.length ? allComments.length + (en ? ' comments' : ' 条') : '';
     const engCount = $('#engage-comment-count');
-    if (engCount) engCount.textContent = String(comments.length || 0);
-    if (!comments.length) {
+    if (engCount) engCount.textContent = String(allComments.length || 0);
+    if (!allComments.length) {
       listEl.innerHTML = '<div class="card card-flat" style="text-align:center;padding:18px"><div class="small muted">' + emptyTip + '</div></div>';
       return;
     }
-    listEl.innerHTML = comments.map((c) => commentHtml(c)).join('');
+    listEl.innerHTML = allComments.map((c) => commentHtml(c)).join('');
     $$('[data-like-comment]', listEl).forEach((btn) => {
       btn.onclick = async () => {
         const id = btn.getAttribute('data-like-comment');
@@ -443,6 +452,7 @@ function commentHtml(c) {
       '<div class="c-avatar">' + esc(initial) + '</div>' +
       '<div class="c-body">' +
         '<div class="c-head"><span class="c-name">' + esc(name) + '</span>' +
+          (c.pending ? '<span class="tag tag-gold" style="font-size:9px">审核中</span>' : '') +
           '<span class="c-time">' + timeAgo(c.created_at) + '</span></div>' +
         '<div class="c-text">' + esc(plainText(c.content)) + '</div>' +
         '<div class="c-foot">' +
@@ -472,13 +482,14 @@ async function sendComment(page) {
       id: (row && row.id) || uid(),
       page: page.i,
       text,
+      pending: true,
       ts: Date.now()
     });
     State.data.myComments = State.data.myComments.slice(0, 100);
     const n = earn(3, '参与讨论', 'comment', 5);
     State.save();
     if (n) addPointsToast(n, '参与讨论');
-    toast('评论已发布');
+    toast('评论已提交，审核通过后公开');
     await loadComments(page, true);
   } catch (e) {
     toast('发送失败：' + (e.message || '网络错误'));
@@ -700,6 +711,7 @@ function openSubmitModal(page, opts) {
             text: full,
             chunkTitle,
             status: 'pending',
+            audit: 'pending',
             hasImage: !!photoData,
             ts: Date.now()
           });
@@ -713,7 +725,7 @@ function openSubmitModal(page, opts) {
           if (n) gains.push('+' + n);
           if (ni) gains.push('拍照 +' + ni);
           if (nr) gains.push('巡检 +' + nr);
-          toast('投稿已提交' + (gains.length ? ' · ' + gains.join(' · ') + ' 共建值' : '') + '，感谢你让百科更准确');
+          toast('投稿已提交，进入审核；通过后公开展示' + (gains.length ? ' · ' + gains.join(' · ') + ' 共建值' : ''));
           TB.haptic();
           if (Router.parse().name === 'page' && String(Router.parse().args[0]) === String(pageId)) {
             loadPageRevisions(page);

@@ -36,7 +36,7 @@ const ROWS = (DATA.rows || []).map((r, i) => ({
 const APPS = DATA.apps || [];
 const GAMES = [
   { id: 'gameCenter', title: '游戏角', desc: '课间五分钟，玩点青大梗', icon: '🎮', color: '#7c3aed', group: '游戏' },
-  { id: 'adventure', title: '青大奇遇记', desc: '文字冒险 · 金家岭到浮山', icon: '🧭', color: '#0f766e', group: '游戏' },
+  { id: 'simulator', title: '青大模拟器', desc: '完整文字冒险 · 独立小应用', icon: '🧭', color: '#0f766e', group: '游戏' },
   { id: 'leaderTest', title: '校领导测试', desc: '测你像哪位校领导', icon: '🎓', color: '#7c3aed', group: '游戏' },
   { id: 'guessBuilding', title: '猜楼挑战', desc: '每天一个青大地标', icon: '🏛️', color: '#b45309', group: '游戏' },
   { id: 'campus2048', title: '青大 2048', desc: '剑湖慧湖合成校徽', icon: '🔢', color: '#1b66c9', group: '游戏' }
@@ -222,10 +222,20 @@ async function copyText(text) {
     toast('已复制'); return true;
   } catch { toast('复制失败，请长按选择'); return false; }
 }
-function openExternal(url) {
+function openUrlDirect(url) {
   if (!url) return;
   try { if (window.tieba && window.tieba.openWebview) { window.tieba.openWebview({ url }); return; } } catch { /* noop */ }
   try { window.open(url, '_blank', 'noopener'); } catch { location.href = url; }
+}
+/** 外链统一先进入站内中转页，避让系统时间栏与贴吧操作按钮；再点「继续访问」真正打开。 */
+function openExternal(url, name) {
+  if (!url) return;
+  const u = String(url).trim();
+  if (!/^https?:\/\//i.test(u)) { openUrlDirect(u); return; }
+  let host = '';
+  try { host = new URL(u).hostname; } catch { host = ''; }
+  const label = name || (host ? host.replace(/^www\./, '') : '外部链接');
+  Router.go('#/out?url=' + encodeURIComponent(u) + '&name=' + encodeURIComponent(label));
 }
 
 /* ---------- 图标 ---------- */

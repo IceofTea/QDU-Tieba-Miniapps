@@ -15,15 +15,24 @@ const TB = {
       try { this.user = this.sdk.getUserInfo() || null; } catch { this.user = null; }
     }
   },
-  has(name) { return !!(this.sdk && typeof this.sdk[name] === 'function'); },
+  has(name) { return !!(window.tieba && typeof window.tieba[name] === 'function'); },
+  refresh() {
+    try { this.sdk = window.tieba || null; } catch { this.sdk = null; }
+    if (this.sdk && typeof this.sdk.getUserInfo === 'function') {
+      this.isInApp = true;
+      document.body.classList.add('in-tieba');
+      try { this.user = this.sdk.getUserInfo() || this.user; } catch { /* noop */ }
+    }
+    return this.sdk;
+  },
   call(name) {
     if (!this.has(name)) return null;
-    try { return this.sdk[name].apply(this.sdk, Array.prototype.slice.call(arguments, 1)); }
+    try { return window.tieba[name].apply(window.tieba, Array.prototype.slice.call(arguments, 1)); }
     catch (e) { console.warn('[tieba]', name, e); return null; }
   },
   async callAsync(name) {
     if (!this.has(name)) return null;
-    try { return await this.sdk[name].apply(this.sdk, Array.prototype.slice.call(arguments, 1)); }
+    try { return await window.tieba[name].apply(window.tieba, Array.prototype.slice.call(arguments, 1)); }
     catch (e) { console.warn('[tieba]', name, e); throw e; }
   },
   nick() {
@@ -218,7 +227,7 @@ const WikiCloud = {
         ptype: 'normal',
         author: TB.nick() || '青大百科',
         anonymous: false,
-        resource: { page: page.i, pageId: page.i, source: 'qdu-wiki' }
+        resource: { page: page.i, pageId: page.i, source: 'qdu-wiki', audit: 'approved' }
       };
       const created = await sbFetch('wall_posts', { method: 'POST', body });
       const row = Array.isArray(created) ? created[0] : created;
@@ -230,13 +239,15 @@ const WikiCloud = {
     }
   },
   async comments(threadId) {
-    return sbFetch('wall_replies?post_id=eq.' + Number(threadId) + '&select=*&order=created_at.asc&limit=100');
+    return sbFetch('wall_replies?post_id=eq.' + Number(threadId) + '&or=(reply_to.is.null,reply_to.eq.approved)&select=*&order=created_at.asc&limit=100');
   },
   async addComment(threadId, content) {
     const body = {
       post_id: Number(threadId),
       author: TB.nick() || '匿名同学',
-      content: String(content).slice(0, 1000)
+      content: String(content).slice(0, 1000),
+      // reply_to 复用为审核状态：pending / approved / rejected；历史数据为 null（视为已通过）
+      reply_to: 'pending'
     };
     const rows = await sbFetch('wall_replies', { method: 'POST', body });
     return Array.isArray(rows) ? rows[0] : rows;
@@ -261,7 +272,7 @@ const WikiCloud = {
     } catch { /* noop */ }
   },
   async feed(limit) {
-    const rows = await sbFetch('wall_replies?select=*&order=created_at.desc&limit=' + (limit || 30));
+    const rows = await sbFetch('wall_replies?or=(reply_to.is.null,reply_to.eq.approved)&select=*&order=created_at.desc&limit=' + (limit || 30));
     const list = Array.isArray(rows) ? rows : [];
     const ids = Array.from(new Set(list.map((x) => x.post_id).filter(Boolean)));
     let threads = [];
@@ -276,8 +287,8 @@ const WikiCloud = {
     // 不拉取图片本体，避免列表下载过多 base64；只取 hasImage 标记
     const fields = 'id,content,author,anonymous,likes,views,created_at,' +
       'resource->>type,resource->>page,resource->>pageTitle,resource->>chunkId,' +
-      'resource->>chunkTitle,resource->>ref,resource->>status,resource->>hasImage';
-    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&select=' +
+      'resource->>chunkTitle,resource->>ref,resource->>status,resource->>audit,resource->>hasImage';
+    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&or=(resource->>audit.eq.approved,resource->>audit.is.null)&select=' +
       encodeURIComponent(fields) + '&order=' + (order || 'created_at.desc') + '&limit=' + (limit || 30));
     return normalizeSubmissionRows(rows);
   },
@@ -287,7 +298,7 @@ const WikiCloud = {
     return (row && row.image) || '';
   },
   async pageSubmissions(pageId, limit) {
-    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&resource->>page=eq.' +
+    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&or=(resource->>audit.eq.approved,resource->>audit.is.null)&resource->>page=eq.' +
       encodeURIComponent(String(pageId)) + '&select=id,content,resource,likes,anonymous,author,created_at&order=created_at.desc&limit=' + (limit || 3));
     return Array.isArray(rows) ? rows : [];
   },
@@ -319,8 +330,8 @@ const WikiCloud = {
   },
   async recentSubmissions(limit) {
     const fields = 'id,content,likes,created_at,resource->>type,resource->>page,' +
-      'resource->>pageTitle,resource->>chunkTitle,resource->>status,resource->>hasImage';
-    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&select=' +
+      'resource->>pageTitle,resource->>chunkTitle,resource->>status,resource->>audit,resource->>hasImage';
+    const rows = await sbFetch('wall_posts?tag=eq.wiki-submission&or=(resource->>audit.eq.approved,resource->>audit.is.null)&select=' +
       encodeURIComponent(fields) + '&order=created_at.desc&limit=' + (limit || 20));
     return normalizeSubmissionRows(rows);
   },
@@ -341,6 +352,7 @@ const WikiCloud = {
         contact: payload.contact || '',
         ref: payload.ref || '',
         status: payload.status || 'pending',
+        audit: 'pending',
         hasImage: !!payload.image,
         image: payload.image || '',
         source: 'qdu-wiki'
