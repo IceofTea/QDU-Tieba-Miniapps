@@ -15,7 +15,7 @@
   var MAJORS = Array.isArray(DATA.majors) ? DATA.majors : []
   var YEARS = Array.isArray(DATA.years) ? DATA.years : []
   var STATS = DATA.stats || {}
-  var ENDING_TOTAL = Number(STATS.endings) || ENDINGS.length || 58
+  var ENDING_TOTAL = Number(STATS.endings) || ENDINGS.length || 57
   var CLASSIC = DATA.classic || null
   var CLASSIC_IDS = CLASSIC && Array.isArray(CLASSIC.ids) ? CLASSIC.ids : []
   var CLASSIC_TOTAL = CLASSIC_IDS.length
@@ -771,7 +771,7 @@
         '<h1>' + esc(e.title) + '</h1>' +
         '<p>' + esc(e.desc) + '</p>' +
         '<div class="classic-attrs">' + ['study', 'social', 'body', 'mind'].map(function (k) { return classicAttrBar(k, attrs[k] || 0) }).join('') + '</div>' +
-        '<div class="classic-tip">这个结局已收录进图鉴。完整版 58 个结局 + 简单版 12 个结局，共 ' + TOTAL_ENDING + ' 个。</div>' +
+        '<div class="classic-tip">这个结局已收录进图鉴。完整版 ' + ENDING_TOTAL + ' 个结局 + 简单版 ' + CLASSIC_TOTAL + ' 个结局，共 ' + TOTAL_ENDING + ' 个。</div>' +
         '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-restart">再走一遍简单版</button>' +
         '<button class="a-btn ghost block" data-act="go-home">回首页看看图鉴</button></div></div></div>'
     }

@@ -87,7 +87,7 @@ function gamesHomePage() {
           '<div class="gf-glow"></div>' +
           '<div class="gf-top"><span class="gf-badge">推荐</span><span class="gf-icon">🧭</span></div>' +
           '<div class="gf-title">青大模拟器</div>' +
-          '<div class="gf-desc">14 个专业、完整四年到读研，70 个结局；已拆为独立小应用</div>' +
+          '<div class="gf-desc">14 个专业、完整四年到读研，69 个结局；已拆为独立小应用</div>' +
           '<div class="gf-foot"><span>在贴吧搜索「青大模拟器」</span><b>怎么玩 ›</b></div>' +
         '</button>' +
       '</div>' +
