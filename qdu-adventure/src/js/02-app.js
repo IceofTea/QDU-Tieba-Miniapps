@@ -803,7 +803,7 @@
       return '<div class="classic-wrap">' +
         '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">简单版</span></div>' +
         '<div class="classic-hero"><div class="ch-ico">🎒</div><h1>简单版 · 四章</h1>' +
-        '<p>4 章、16 个决策节点、12 个结局。与网站同源：学业、社交、体力、心态四项属性；走到结局会自动提交到贴吧结局图鉴榜，和完整版一起排名。</p></div>' +
+        '<p>4 章、18 个决策节点、12 个结局。与网站同源：学业、社交、体力、心态四项属性；走到结局会自动提交到贴吧结局图鉴榜，和完整版一起排名。</p></div>' +
         '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-start">开始简单版</button>' +
         '<button class="a-btn ghost block" data-act="go-home">先回首页</button></div></div>'
     }
@@ -1003,7 +1003,7 @@
     var classicEntryTitle = classicStarted ? '继续简单版' : '简单版 · 四章'
     var classicEntrySub = classicStarted
       ? '第 ' + classicChapter + ' 章 · ' + (classicNow.title || '四章冒险')
-      : '16 个选择 · 12 个结局 · 约 5 分钟'
+      : '18 个选择 · 12 个结局 · 约 5 分钟'
 
     return brandRow() +
       '<section class="hero">' +
