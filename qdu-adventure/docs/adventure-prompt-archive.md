@@ -299,7 +299,7 @@ ses_db4cfbc9dffeC8HDVL1NK4d1MC继承这个session的记忆和上下文，确保�
 | 简单版体验节点 | 新增 `drill`（军训）、`cet`（四六级）、`gradphoto`（毕业照）节点；`advDefault` 增加 `grad`；`advCompanions` / `advGradLead`；`Adventure.vue` 结局页新增「毕业照那天」与排行榜提示 | Playwright 320 / 360 / 390px 全流程；结局页 4 人到场面板 |
 | 贴吧简单版 | `classicDefaultState` / `readClassicState` / `classicChoose` 保存 `grad`；新增 `classicCompanions` / `classicGradLead`；结局页新增「看看榜单 / 试试完整版 / 再走一遍」与上榜提示；`go-game` 动作 | 单文件三宽度实测；`#/rank`、`#/game` 跳转正常；0 报错 0 溢出 |
 | 全加选项审计 | `audit-adventure.mjs` 第 8 项：属性正向 ≥3 且无属性 / 焦虑 / 金钱代价即告警；修复 34 个高影响全加选项（s3_intern、s3_choice、s4_kaoyan_apply、s4_exam、m_clinical_fair、m_econ_bank、m_chinese_career、m_english_trade、m_pharm_rd、m_electrical_career、m_edu_teacher、m_grad_ticket_follow、m_kaoyan_retest、m_kaoyan_adjust、m_baoyan_result、m_baoyan_fallback、dorm_plan、dorm_conflict_*、cal_holiday_trip、cal_midautumn、cal_national_day、cal_job_hunt、cal_attendance_talk、fl_mayday_normal、fl_home_*、flm_*、r_tutor、r_city、r_campus_run、tour_laoshan、vac_*、now_scooter*、life_weekend 等） | 审计 359 事件 / 932 选项 / 57 结局，0 严重 0 建议 |
-| 构建与体积 | `npm run build`、`npm run build:tieba`、`node shared/verify.mjs` 全部通过；发布号保持 1.1.4 | Adventure chunk 673.7 KB / gzip 250.9 KB；贴吧单文件 942.7 KB（965,338 字节，≤ 1 MB）；JSON 25.3 KB |
+| 构建与体积 | `npm run build`、`npm run build:tieba`、`node shared/verify.mjs` 全部通过；发布号保持 1.1.4 | Adventure chunk 673.7 KB / gzip 250.9 KB；贴吧单文件 942.7 KB（965,320 字节，≤ 1 MB）；JSON 25.3 KB |
 | 文档与清理 | 贴吧 `qdu-adventure/docs/` 四份文档与索引、根 `README.md`、`CHANGELOG.md` 更新；删除 `scripts/tmp-list-allplus.mjs`、`scripts/tmp-count-allplus.mjs` | 目录检查；两个仓库 `git status` 干净后提交 |
 
 最终数据：359 事件 / 932 选项 / 57 完整版结局（+12 简单版 = 69）、快讯池 63 条、贴吧单文件 942.7 KB；全量 756 局错误 / 重复 0、坏结局 5.8%、推免 52/126（41.3%）、四级 60.6% / 六级 39.9%、考研过线 61.5% / 复试录取 52.2%、寒假顺序 3078 次 0 错序。

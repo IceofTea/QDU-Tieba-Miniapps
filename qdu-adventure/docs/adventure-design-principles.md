@@ -125,7 +125,7 @@
   - 机制触发：四六级报名 4180 次、查分 2253 次、驾照练车 3446 次（拿证 454）、补考 575 次、毕业抽签与结果各 756 次、推免结果 126 次 / 转线 74 次、考研出分 270 次、复试 161 次、调剂 168 次、省考 119 次（通过 57）。
   - 社交月 4149 次，聚餐 + 刮刮乐缺失 0；寒假顺序 3078 次校验、缺抢票 / 年夜饭 0、顺序错 0；居家学期判定 0 违规；2022 年 5 月顺序校验 0 缺 unlock、0 顺序错；开局录取审计 lines 14、idLeak 0（稳录 / 压线 / 差一点 / 捡漏按专业参考线浮动）；旅游分级 S 5 / A 6 / B 6 / C 1 共 18。
   - 对象线：事件 1131 次 / 377 局建立关系 / 343 局毕业照有对象。
-- **构建与端到端**：`npm run build` 成功（Adventure chunk 673.7 KB / gzip 250.9 KB）；`npm run build:tieba` 成功，贴吧单文件 `QDU-Adventure-Tieba.html` = 942.7 KB（965,338 字节，≤ 1 MB），JSON 25.3 KB，`node shared/verify.mjs` 全部通过。
+- **构建与端到端**：`npm run build` 成功（Adventure chunk 673.7 KB / gzip 250.9 KB）；`npm run build:tieba` 成功，贴吧单文件 `QDU-Adventure-Tieba.html` = 942.7 KB（965,320 字节，≤ 1 MB），JSON 25.3 KB，`node shared/verify.mjs` 全部通过。
 - **Playwright 移动端**：320 / 360 / 390px 简单版从「开始大学生活」走到毕业照 → 结局全流程 0 pageerror、0 横向溢出；「毕业照那天」4 人到场面板、排行榜提示、完整版入口均正常。贴吧单文件三宽度结局页「看看榜单 / 试试完整版 / 再走一遍」、榜单跳转、完整版挂载 0 报错。
 - **数值再平衡**：数据层累计脚本化重平衡 1171 条选项行 + 定向调整 238 处；本轮针对「全加选项」修复 34 个高影响事件（s3_intern、s3_choice、s4_kaoyan_apply、s4_exam、m_clinical_fair、m_econ_bank、m_chinese_career、m_english_trade、m_pharm_rd、m_electrical_career、m_edu_teacher、m_grad_ticket_follow、m_kaoyan_retest、m_kaoyan_adjust、m_baoyan_result、m_baoyan_fallback、dorm_plan、dorm_conflict_*、cal_holiday_trip、cal_midautumn、cal_national_day、cal_job_hunt、cal_attendance_talk、fl_mayday_normal、fl_home_*、flm_*、r_tutor、r_city、r_campus_run、tour_laoshan、vac_*、now_scooter*、life_weekend 等），审计第 8 项 0 告警。
 - **去重与快讯**：所有非机制事件全局一次性（`eventSeenKey` 直接返回裸事件 id；`repeatable` 已废弃）；`DetailGame.vue` 的 `applyChoice` 与 `skipEvent` 均按 `eventSeenKey` 记录；`simulate-adventure.mjs` 去重检测与之一致（排除社交月聚餐 / 刮刮乐变体）；快讯池 63 条，假期快讯只从 vacation / home / season 池抽取。

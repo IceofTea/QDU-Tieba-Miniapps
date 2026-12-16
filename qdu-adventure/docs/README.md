@@ -14,7 +14,7 @@
 
 - 代码与数据唯一源：`QDU-Nav/`（核心数据 `src/data/adventure*.js`、组件 `src/components/adventure/DetailGame.vue`、审计 / 模拟脚本 `scripts/`）
 - 文档归档唯一位置：本目录（`QDU-Tieba-Miniapps/qdu-adventure/docs/`）；`QDU-Nav/docs/` 不再保存这四份文档。
-- 贴吧产物：`QDU-Tieba-Miniapps/qdu-adventure/`（`src/` 经 `npm run build:tieba` 同步；`dist/QDU-Adventure-Tieba.html` 为上传单文件，当前 942.7 KB / 965,338 字节，≤ 1 MB）
+- 贴吧产物：`QDU-Tieba-Miniapps/qdu-adventure/`（`src/` 经 `npm run build:tieba` 同步；`dist/QDU-Adventure-Tieba.html` 为上传单文件，当前 942.7 KB / 965,320 字节，≤ 1 MB）
 - 平台上传指南与复盘：`QDU-Tieba-Miniapps/docs/`
 - 重新构建：在 QDU-Nav 目录运行 `npm run build:tieba` 同步代码与单文件；文档直接在本目录维护，不再从 QDU-Nav 复制。
 
@@ -22,7 +22,7 @@
 
 - 审计：359 事件 / 932 选项 / 57 完整版结局（+ 12 简单版 = 69），0 严重 0 建议；`audit-refs.mjs` 0 错误 0 警告；`e2e-integrity.mjs` pass=17 fail=0。
 - 全量模拟 756 局（随机种子未固定，数值有小幅波动）：错误 / 不变量 0、重复一次性事件 0、事件 / 月均值 4.43（最大 9）、属性满值 0.08%（仅心态 / 焦虑）、坏结局 5.8%（44 局，give_up 路线为主）、推免 52/126（41.3%）、四六级 60.6% / 39.9%、考研过线 61.5% / 复试录取 52.2%、对象线 1131 次事件 / 377 局建立关系 / 343 局毕业照有对象、社交月 4149 次缺失 0、寒假顺序 3078 次校验 0 缺失 0 错序、居家不变量 0、5 月顺序错 0。
-- 构建：Adventure chunk 673.7 KB / gzip 250.9 KB；贴吧单文件 942.7 KB（965,338 字节）；JSON 25.3 KB；Playwright 320 / 360 / 390px 简单版全流程与贴吧单文件结局页 0 报错 0 溢出。
+- 构建：Adventure chunk 673.7 KB / gzip 250.9 KB；贴吧单文件 942.7 KB（965,320 字节）；JSON 25.3 KB；Playwright 320 / 360 / 390px 简单版全流程与贴吧单文件结局页 0 报错 0 溢出。
 
 ## 本轮新增 / 修正摘要
 
