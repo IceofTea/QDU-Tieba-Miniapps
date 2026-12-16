@@ -1287,6 +1287,13 @@ body.dark #game-view { background: #071426; }
 .classic-ending p { color: var(--sub); font-size: 13.5px; line-height: 1.95; text-align: left; }
 .classic-ending .classic-attrs { margin-top: 14px; }
 .classic-tip { margin: 12px 0 4px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.classic-grad { margin-top: 14px; padding: 13px 13px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); text-align: left; }
+.classic-grad h3 { margin: 0 0 4px; font-size: 14px; }
+.classic-grad-lead { margin: 0 0 8px; font-size: 12px; line-height: 1.75; color: var(--sub); }
+.classic-grad-row { display: flex; gap: 9px; margin-top: 8px; padding: 9px 10px; border-radius: 12px; background: rgba(27, 102, 201, .06); }
+.classic-grad-row .cg-emoji { flex: 0 0 auto; font-size: 19px; line-height: 1.2; }
+.classic-grad-row .cg-main b { display: block; font-size: 12.5px; margin-bottom: 2px; }
+.classic-grad-row .cg-main p { margin: 0; font-size: 12px; line-height: 1.7; color: var(--sub); }
 body:not(.dark) .classic-choice { background: #f7faff; }
 body.dark .classic-choice { background: rgba(255, 255, 255, .05); }
 @media (max-width: 350px) {

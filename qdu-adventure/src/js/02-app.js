@@ -191,6 +191,7 @@
       attrs: { study: 40, social: 40, body: 40, mind: 50 },
       flags: [],
       log: [],
+      grad: '',
       started: true,
       done: false,
       ending: '',
@@ -208,6 +209,7 @@
       attrs: Object.assign({}, base.attrs, st.attrs || {}),
       flags: Array.isArray(st.flags) ? st.flags : [],
       log: Array.isArray(st.log) ? st.log : [],
+      grad: st.grad || '',
       started: st.started !== false,
       done: !!st.done,
       ending: st.ending || '',
@@ -228,12 +230,55 @@
     if ((f.indexOf('comeback') >= 0 && a.study < 60) || (a.study < 55 && a.mind >= 70)) return 'end_comeback'
     if (a.social >= 80) return 'end_leader'
     if (a.body >= 70) return 'end_sport'
-    if (f.indexOf('love') >= 0 && a.mind >= 65) return 'end_love'
+    if (f.indexOf('partner_egg') >= 0 && a.mind >= 65) return 'end_self'
     if (f.indexOf('duck_friend') >= 0 && a.mind >= 60) return 'end_duck'
     if (f.indexOf('foodie') >= 0 && a.body >= 55) return 'end_food'
     if (f.indexOf('trip_sea') >= 0 && a.mind >= 70) return 'end_sea'
     if (a.mind >= 80) return 'end_happy'
     return 'end_normal'
+  }
+  function classicCompanions(st) {
+    var a = st.attrs || {}
+    var f = st.flags || []
+    var has = function (x) { return f.indexOf(x) >= 0 }
+    var social = Number(a.social) || 0
+    var mind = Number(a.mind) || 0
+    var invited = st.grad !== 'alone' && st.grad !== ''
+    var out = []
+    if (invited || mind >= 80) {
+      out.push({
+        emoji: '👨‍👩‍👧', name: '家人',
+        text: has('trip_home')
+          ? '爸妈提前一天到了青岛。妈妈帮你把学士服的领子翻好，爸爸举着手机拍了很多张。中午他们请你吃了顿饭，点的都是你爱吃的。'
+          : '爸妈还是来了。妈妈说你这四年瘦了，爸爸说「挺好，像个大人的样子」。他们没待到晚上，走之前把你的宿舍收拾了一遍。'
+      })
+    }
+    if (invited && (has('roomie') || social >= 55)) {
+      out.push({
+        emoji: '🛏️', name: '室友',
+        text: social >= 75
+          ? '室友们穿着同款学士服挤在一起，有人负责喊口号，有人负责按快门。散场后你们在图书馆门口又拍了一张丑照。'
+          : '室友们都来了，站成一排等你。拍完照有人说「以后常聚」，谁都知道这句话不一定算数，但还是都应了。'
+      })
+    }
+    if (invited && (has('club') || has('leader') || has('startup') || social >= 68)) {
+      out.push({
+        emoji: '🤝', name: '朋友',
+        text: '朋友从别的校区赶来，抱着一束花在台阶下等你。你们合影时才发现，上一次见面还是半年前。'
+      })
+    }
+    if (has('partner')) {
+      out.push({
+        emoji: '💗', name: '对象',
+        text: 'TA 提前到了，帮你把学士帽扶正。拍完照你们没有急着走，在图书馆门口坐到人群散得差不多。'
+      })
+    }
+    return out
+  }
+  function classicGradLead(grad, count) {
+    if (grad === 'alone') return count ? '你本来打算一个人拍完就走。结果还是有人记得这一天。' : '你一个人拍完了毕业照。'
+    if (grad === 'all') return count >= 3 ? '你在群里发了定位，也给家里打了电话。该来的人都来了。' : '你在群里发了定位，也给家里打了电话。人没有来齐，但来的都是真的想来的。'
+    return count >= 2 ? '你只给几个真正想见的人发了消息。他们都来了。' : '你只给几个真正想见的人发了消息。'
   }
   function bestFor(tab) {
     var best = readBest()
@@ -758,22 +803,30 @@
       return '<div class="classic-wrap">' +
         '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">简单版</span></div>' +
         '<div class="classic-hero"><div class="ch-ico">🎒</div><h1>简单版 · 四章</h1>' +
-        '<p>4 章、16 个决策节点、12 个结局。与网站同源：学业、社交、体力、心态四项属性，没有复杂预算，专注把大学四年走成一个故事。</p></div>' +
+        '<p>4 章、16 个决策节点、12 个结局。与网站同源：学业、社交、体力、心态四项属性；走到结局会自动提交到贴吧结局图鉴榜，和完整版一起排名。</p></div>' +
         '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-start">开始简单版</button>' +
         '<button class="a-btn ghost block" data-act="go-home">先回首页</button></div></div>'
     }
     if (st.done) {
       var e = classicEndingMeta(st.ending)
       var attrs = st.attrs || {}
+      var comp = classicCompanions(st)
+      var gradLead = classicGradLead(st.grad, comp.length)
+      var gradHtml = comp.map(function (p) {
+        return '<div class="classic-grad-row"><span class="cg-emoji">' + esc(p.emoji) + '</span><div class="cg-main"><b>' + esc(p.name) + '</b><p>' + esc(p.text) + '</p></div></div>'
+      }).join('') || '<div class="classic-grad-row"><span class="cg-emoji">📷</span><div class="cg-main"><b>一个人</b><p>你把手机递给路过的同学，请他帮你拍了一张。照片里只有你，和身后那栋上了四年的楼。</p></div></div>'
+      var got = readClassicEndings().length
       return '<div class="classic-wrap">' +
         '<div class="classic-head"><button class="a-btn ghost" data-act="go-home">‹ 返回首页</button><span class="classic-badge">简单版 · 结局</span></div>' +
         '<div class="classic-ending"><div class="ce-emoji">' + esc(e.emoji) + '</div>' +
         '<h1>' + esc(e.title) + '</h1>' +
         '<p>' + esc(e.desc) + '</p>' +
         '<div class="classic-attrs">' + ['study', 'social', 'body', 'mind'].map(function (k) { return classicAttrBar(k, attrs[k] || 0) }).join('') + '</div>' +
-        '<div class="classic-tip">这个结局已收录进图鉴。完整版 ' + ENDING_TOTAL + ' 个结局 + 简单版 ' + CLASSIC_TOTAL + ' 个结局，共 ' + TOTAL_ENDING + ' 个。</div>' +
-        '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-restart">再走一遍简单版</button>' +
-        '<button class="a-btn ghost block" data-act="go-home">回首页看看图鉴</button></div></div></div>'
+        '<div class="classic-grad"><h3>毕业照那天</h3><p class="classic-grad-lead">' + esc(gradLead) + '</p>' + gradHtml + '</div>' +
+        '<div class="classic-tip">本局已上榜：结局图鉴榜与完成度榜已更新。简单版已解锁 ' + got + ' / ' + CLASSIC_TOTAL + ' 个结局，和完整版一起计数。</div>' +
+        '<div class="classic-actions"><button class="a-btn primary block" data-act="go-rank">看看榜单</button>' +
+        '<button class="a-btn ghost block" data-act="go-game">试试完整版</button>' +
+        '<button class="a-btn ghost block" data-act="classic-restart">再走一遍简单版</button></div></div></div>'
     }
     var n = classicNode(st.node) || {}
     var choices = (n.choices || []).map(function (c, i) {
@@ -828,6 +881,7 @@
       attrs: attrs,
       flags: flags,
       log: st.log.concat([{ n: st.node, t: c.t }]),
+      grad: c.grad || st.grad || '',
       started: true,
       done: done,
       ending: ending,
@@ -861,7 +915,7 @@
   function brandRow() {
     return '<div class="brand-row">' +
       '<div class="brand-logo">青</div>' +
-      '<div class="brand-main"><b>青大模拟器</b><span>从金家岭到毕业典礼</span></div>' +
+      '<div class="brand-main"><b>青大模拟器</b><span>从报到到毕业典礼</span></div>' +
       '<div class="brand-spacer"></div>' +
       '<button class="theme-btn" data-act="toggle-theme" aria-label="切换深浅色" title="切换深浅色">' + (currentTheme() === 'dark' ? '☀️' : '🌙') + '</button>' +
       '<span class="brand-chip">' + TOTAL_ENDING + ' 结局</span>' +
@@ -954,7 +1008,7 @@
     return brandRow() +
       '<section class="hero">' +
         '<div class="hero-kicker">青岛大学 · 四年生活模拟</div>' +
-        '<h1>从金家岭的早八，<br><em>到浮山的晚风。</em></h1>' +
+        '<h1>从报到那天的海风，<br><em>到毕业典礼的晚风。</em></h1>' +
         '<p>四十个月，一笔一笔算生活费，一次一次做选择。你会遇见封校、网课、军训、四六级、毕业照，也会遇见几个真正记得住的人。</p>' +
         '<div class="hero-actions">' +
           '<button class="a-btn primary" data-act="start-new">开始新的一局</button>' +
@@ -1447,7 +1501,7 @@
     openModal(
       '<h3>青大模拟器</h3>' +
       '<p class="modal-sub">版本 ' + VERSION + ' · 独立贴吧小应用</p>' +
-      '<p>一款以青岛大学为背景的四年生活模拟。你会在金家岭和浮山之间搬一次宿舍，经历封校、网课、海军节、外卖商战、校园跑停摆与恢复；每个月安排生活费，每个学期等一张成绩单。</p>' +
+      '<p>一款以青岛大学为背景的四年生活模拟。你会在不同校区之间搬一次宿舍，经历封校、网课、海军节、外卖商战、校园跑停摆与恢复；每个月安排生活费，每个学期等一张成绩单。</p>' +
       '<p>结局不只取决于成绩，也取决于毕业照那天谁还站在你身边。共 ' + TOTAL_ENDING + ' 个结局（含简单版 12 个），配七轴雷达图、毕业去向与起薪、四年账单；保研 / 考研本校 / 直博还能继续读研读博。</p>' +
       '<div class="ending-hint">非官方校园同人作品，与青岛大学官方无关。故事纯属虚构，数据与榜单仅供娱乐。</div>' +
       '<div class="modal-actions"><button class="a-btn primary" data-act="close-modal">知道了</button></div>'
@@ -1507,6 +1561,7 @@
       case 'start-new': startNew(); break
       case 'continue': go('game'); break
       case 'go-classic': go('classic'); break
+      case 'go-game': go('game'); break
       case 'classic-start': classicStart(); break
       case 'classic-restart': classicStart(); break
       case 'go-home': go('home'); break

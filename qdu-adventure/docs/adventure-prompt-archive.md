@@ -271,3 +271,35 @@ ses_db4cfbc9dffeC8HDVL1NK4d1MC继承这个session的记忆和上下文，确保�
 - **科研可见性**：主界面新增科研进度条（0–100，30 / 45 / 55 / 85 阈值刻度），显示「还没进实验室 / 刚进实验室 / 有科研经历 / 保研线 / 直博线 / 学术传奇线」；月结与学期回顾显示科研本月增减；导览写明科研来源（实验室 / 竞赛 / 论文 / 专利 / 大创）与用途（保研 30+、直博 45+、学术之星 55+、考研复试 ×0.22、就业起薪）。
 - **驾照**：开局暑假报名与假期 `m_license_start` 共用 `license_enrolled` 标志，3200 元只扣一次；假期练车按寒 ≤2 / 暑 ≤4 自选科目，补考 80。
 - **复验**：审计 356 事件 / 918 选项 / 57 完整版结局（+12 = 69），0 严重 0 建议；`audit-refs` 0 错误 0 警告；全量 756 局错误 / 不变量 0、重复 0、属性满值 0.03%（仅焦虑）、坏结局 4.4%、最终路线-结局 0 违规、推免 62/126（49.2%）、四六级 65.8% / 42.7%、考研过线 60.0% / 复试录取 61.4%、社交月 4216 次缺失 0、居家不变量 0、5 月顺序错 0。
+
+---
+
+## [2026-12-16] 第三轮：开局单专业、寒假时序、对象线、简单版体验与全加选项审计
+
+> 用户在两轮「未完成清单」中提出的要求（摘要）：
+>
+> 1. 验证本轮代码能否编译；关系事件是否真正进入事件池；期末公式与保研平衡；全量事件「多属性全加」比例审计与批量修正。
+> 2. 简单版要能体验完整版内容节点（军训、四六级、毕业照等），必须能进排行榜；结局页要有「看看榜单 / 试试完整版 / 本局已上榜」的显示与引导。
+> 3. 剩余出戏事件排查：假期快讯池、普通月份 home 事件、`DETAIL_FLAVOR_EVENTS` 中 month=5 的时代事件。
+> 4. 构建与测试：`npm run build`、`npm run build:tieba`、`shared/verify.mjs`、`simulate-adventure.mjs`、`audit-adventure.mjs`、Playwright 320 / 360 / 390；贴吧单文件体积与 1 MB 上限、发布号 1.1.4。
+> 5. 文档与提交：贴吧 `docs/`、README、CHANGELOG；两个仓库提交 / 推送；临时脚本删除；贴吧仓库提交前还原 `qdu-nav/dist/QDU-Nav-Tieba.html`。
+> 6. 后续补充：标题「从金家岭到毕业典礼」不能默认所有人大一都在金家岭；开局先显示「？？？」→ 只选 1 个想玩专业 → 再揭晓真实分数，删除 3 个平行志愿 / 调剂 / 552 分预设；开学前暑假先定毕业大方向，后续可改但前期选择重要；9 月事件减少 AI 感、选项多于 3–4 个但不过多、数值必须有增有减；驾照可父母报销且报名后不得再弹报名；寒假先提前 15 天买票，再过年吃饭 / 长辈提问，不能出现「已坐火车返校」后接过年吃饭；寒暑假不得刷出在校事件；期末公式 58% 学业 + 14% 出勤 + 10% 体力 + 8% 心态 + 10% 低焦虑；润色 AI 感措辞；「邻居阿姨的关心」应为假期事件、幽默、心态 -2；对象线做进游戏、毕业照当天揭晓，避免冲突和无用；发布号仍 1.1.4，文档唯一归档在贴吧 `qdu-adventure/docs/`。
+> 7. 要求以上所有未完成项「一口气完成」，包括 Playwright、贴吧简单版实测、寒假顺序断言、剩余金家岭文案、文档、临时脚本清理、提交推送与 deploy。
+
+### 落实对照
+
+| 要求 | 落地 | 验证 |
+| --- | --- | --- |
+| 开局单专业、删除平行志愿 | `adventureStartup.js` 删除 `resolveAdmission` 与平行志愿 / 调剂 / 552 分预设；新增 `rollGaokaoScore`、`admissionGap`、`admissionVerdict`、`STARTUP_DIRECTIONS`；`DetailGame.vue` 开局改为 score → admission → allowance → loan → group → summer → direction → license → prep | 模拟 `startupAudit` lines 14、idLeak 0；Playwright 单专业揭分实测 |
+| 毕业方向前置 | 暑假新增「毕业方向」步骤（冲保研 / 考研 / 就业 / 考公 / 还没想好），写默认 `route` 与 `intent_*`；后续仍可改 | 存档字段与路线事件联动 |
+| 标题与金家岭默认 | `zh.js` 改「校园人生模拟 · 从报到到毕业典礼」；`en.js` / `searchIndex.js` / 贴吧 brandRow / hero 同步；`s1_start` 改「报到那天」并扩到 5 个选项；`s2_move` 仅计科 / 材料搬校区；`end_map`、`r_grad_photo`、`cal_graduation_trip`、`DetailGame.vue` 标题改通用表述 | 全文关键词扫描；390px 截图 |
+| 寒假顺序 | `vac_winter_home`（order 8）→ `vac_new_year`（18）→ `vac_relatives`（26）；`drawVacationEvents` 强制加入抢票 + 年夜饭；假期快讯限定 vacation / home / season 池；`eventEligible` 限制 home 事件 | 模拟寒假顺序 3078 次校验 0 缺失 0 错序 |
+| 邻居阿姨 | 改为暑假 `vac_neighbor`，三选项均心态 -2；删除旧 `fl_home_neighbor` | 审计与模拟 |
+| 对象线 | 新增 `cal_library_crush`（3-1 固定）、`cal_romance_walk`（5-2 固定，`romanceMin:1`）、`cal_romance_confirm`（7-1 固定，`romanceMin:2`）；`applyChoice` 处理 `c.romance`；`gradAttendance` 增加 `partner`；毕业照与结局侧写同步 | 模拟对象线 1131 次事件 / 377 局建立关系 / 343 局毕业照有对象 |
+| 简单版体验节点 | 新增 `drill`（军训）、`cet`（四六级）、`gradphoto`（毕业照）节点；`advDefault` 增加 `grad`；`advCompanions` / `advGradLead`；`Adventure.vue` 结局页新增「毕业照那天」与排行榜提示 | Playwright 320 / 360 / 390px 全流程；结局页 4 人到场面板 |
+| 贴吧简单版 | `classicDefaultState` / `readClassicState` / `classicChoose` 保存 `grad`；新增 `classicCompanions` / `classicGradLead`；结局页新增「看看榜单 / 试试完整版 / 再走一遍」与上榜提示；`go-game` 动作 | 单文件三宽度实测；`#/rank`、`#/game` 跳转正常；0 报错 0 溢出 |
+| 全加选项审计 | `audit-adventure.mjs` 第 8 项：属性正向 ≥3 且无属性 / 焦虑 / 金钱代价即告警；修复 34 个高影响全加选项（s3_intern、s3_choice、s4_kaoyan_apply、s4_exam、m_clinical_fair、m_econ_bank、m_chinese_career、m_english_trade、m_pharm_rd、m_electrical_career、m_edu_teacher、m_grad_ticket_follow、m_kaoyan_retest、m_kaoyan_adjust、m_baoyan_result、m_baoyan_fallback、dorm_plan、dorm_conflict_*、cal_holiday_trip、cal_midautumn、cal_national_day、cal_job_hunt、cal_attendance_talk、fl_mayday_normal、fl_home_*、flm_*、r_tutor、r_city、r_campus_run、tour_laoshan、vac_*、now_scooter*、life_weekend 等） | 审计 359 事件 / 932 选项 / 57 结局，0 严重 0 建议 |
+| 构建与体积 | `npm run build`、`npm run build:tieba`、`node shared/verify.mjs` 全部通过；发布号保持 1.1.4 | Adventure chunk 673.7 KB / gzip 250.9 KB；贴吧单文件 942.7 KB（965,338 字节，≤ 1 MB）；JSON 25.3 KB |
+| 文档与清理 | 贴吧 `qdu-adventure/docs/` 四份文档与索引、根 `README.md`、`CHANGELOG.md` 更新；删除 `scripts/tmp-list-allplus.mjs`、`scripts/tmp-count-allplus.mjs` | 目录检查；两个仓库 `git status` 干净后提交 |
+
+最终数据：359 事件 / 932 选项 / 57 完整版结局（+12 简单版 = 69）、快讯池 63 条、贴吧单文件 942.7 KB；全量 756 局错误 / 重复 0、坏结局 5.8%、推免 52/126（41.3%）、四级 60.6% / 六级 39.9%、考研过线 61.5% / 复试录取 52.2%、寒假顺序 3078 次 0 错序。

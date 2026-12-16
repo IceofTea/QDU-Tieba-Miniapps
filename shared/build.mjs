@@ -471,7 +471,7 @@ async function prepareAdventureData() {
       end: !!n.end,
       emoji: n.emoji || '',
       choices: (n.choices || []).map((c) => ({
-        t: c.t || '', e: c.e || {}, f: c.f || '', next: c.next || '', note: c.note || ''
+        t: c.t || '', e: c.e || {}, f: c.f || '', next: c.next || '', note: c.note || '', grad: c.grad || ''
       }))
     };
   }
