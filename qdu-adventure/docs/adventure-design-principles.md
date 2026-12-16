@@ -112,20 +112,20 @@
 - [x] 部署门禁：`audit-refs.mjs` 0 错误 0 警告（修复 `DetailGame.vue` SABC 误报）；`npm run build` 成功；`e2e-integrity.mjs` pass=17 fail=0；GitHub Actions deploy run 49589010870 成功（build + deploy 两个 job 均通过）
 - [x] 文档（requirements / optimization / 本文件 / 提示词归档 / README / 上传指南）同步更新，并统一归档在贴吧应用 `qdu-adventure/docs/`（唯一归档位置；QDU-Nav 仓库不再保存）
 
-## 六、本轮验收记录（2026-12-16 第二轮复验）
+## 六、本轮验收记录（2026-12-16 第三轮复验）
 
-- **数据审计**：`node scripts/audit-adventure.mjs` → 359 个事件 / 932 个选项 / 57 个完整版结局（+ 简单版 12 = 69），严重 0、建议 0，全部通过；第 8 项「全加选项」检查（属性正向 ≥3 且无属性 / 焦虑 / 金钱代价）0 告警。`node scripts/audit-refs.mjs` → 0 错误 / 0 警告；`e2e-integrity.mjs` pass=17 fail=0。
+- **数据审计**：`node scripts/audit-adventure.mjs` → 359 个事件 / 932 个选项 / 57 个完整版结局（+ 简单版 12 = 69），严重 0、建议 0，全部通过；第 8 项「多属性白给」检查（两项以上收益且无属性 / 焦虑 / 金钱代价，机制层旅游 / 车费 / 报名费 / 练车除外）0 告警。`node scripts/audit-refs.mjs` → 0 错误 / 0 警告；`e2e-integrity.mjs` pass=17 fail=0。
 - **全流程模拟**（`node scripts/simulate-adventure.mjs`，14 专业 × 9 年级 × 6 路线 = 756 局，随机种子未固定，数值有小幅波动）：
-  - 错误 / 不变量 0；重复一次性事件 0；事件 / 月平均 4.43、最大 9；坏结局 44/756 = 5.8%（give_up 路线为主）。
-  - 属性满值采样 162/210168 = 0.08%（心态 1 / 焦虑 161）；期末结束时均值：学业 68.3 / 社交 73.8 / 体力 56.3 / 心态 74.0 / 技能 72.1 / 阅历 71.2 / 焦虑 48.0；科研 38.0；综测 63.5。
-  - 结局分布（前 6）：`end_ordinary` 130、`end_bigco` 106、`end_kaoyan_self` 67、`end_food` 59、`end_covid` 54、`end_baoyan` 50（6.6%）；`end_ac` 16（2.1%），未出现人人保研 / 学术结局。`checkRouteEnding` 全路线校验 0 违规。
-  - 推免：126 次评估通过 52 次（41.3%）；未过原因：综测均值未到 71（74 次）、学业未到 80（2 次）。
-  - 四六级：四级 1463 次通过率 60.6%、均分 439.1；六级 884 次通过率 39.9%、均分 409.6；双报 241 次。
-  - 考研：初试 270 次过线 61.5%、均分 328.2、单科挂 0；复试 161 次录取 52.2%、综合均分 71.1；调剂录取 26、二战 75、春招转就业覆盖。
-  - 机制触发：四六级报名 4180 次、查分 2253 次、驾照练车 3446 次（拿证 454）、补考 575 次、毕业抽签与结果各 756 次、推免结果 126 次 / 转线 74 次、考研出分 270 次、复试 161 次、调剂 168 次、省考 119 次（通过 57）。
-  - 社交月 4149 次，聚餐 + 刮刮乐缺失 0；寒假顺序 3078 次校验、缺抢票 / 年夜饭 0、顺序错 0；居家学期判定 0 违规；2022 年 5 月顺序校验 0 缺 unlock、0 顺序错；开局录取审计 lines 14、idLeak 0（稳录 / 压线 / 差一点 / 捡漏按专业参考线浮动）；旅游分级 S 5 / A 6 / B 6 / C 1 共 18。
-  - 对象线：事件 1131 次 / 377 局建立关系 / 343 局毕业照有对象。
-- **构建与端到端**：`npm run build` 成功（Adventure chunk 673.7 KB / gzip 250.9 KB）；`npm run build:tieba` 成功，贴吧单文件 `QDU-Adventure-Tieba.html` = 942.9 KB（965,518 字节，≤ 1 MB），JSON 25.3 KB，`node shared/verify.mjs` 全部通过。
+  - 错误 / 不变量 0；重复一次性事件 0；事件 / 月平均 4.42、最大 9；坏结局 99/756 = 13.1%（give_up 62 / chill 28 / job 9，正常路线 86.9%）。
+  - 属性满值采样 356/210168 = 0.17%（仅焦虑）；期末结束时均值：学业 67.5 / 社交 74.1 / 体力 54.3 / 心态 72.0 / 技能 72.1 / 阅历 70.5 / 焦虑 55.6；科研 38.4；综测 62.3。
+  - 结局分布：`end_ordinary` 123、`end_bigco` 93、`end_delay` 99（13.1%）、`end_kaoyan_self` 60、`end_baoyan` 50（6.6%）、`end_ac` 14（1.9%）；正常路线 86.9%，未出现人人保研 / 学术结局。`checkRouteEnding` 全路线校验 0 违规。
+  - 推免：126 次评估通过 50 次（39.7%）；未过原因：综测均值未到 71（75 次）、学业未到 80（2 次）。
+  - 四六级：四级 1451 次通过率 59.9%、均分 436.4；六级 927 次通过率 39.3%、均分 405.8；双报 223 次。
+  - 考研：初试 270 次过线 58.5%、均分 325.8、单科挂 0；复试 152 次录取 52.6%、综合均分 71.0；调剂录取 30、二战 58、春招转就业覆盖。
+  - 机制触发：四六级报名 4171 次、查分 2290 次、驾照练车 3110 次（拿证 503）、补考 768 次、毕业抽签与结果各 756 次、推免结果 126 次 / 转线 76 次、考研出分 270 次、复试 152 次、调剂 172 次、省考 113 次（通过 42）。
+  - 社交月 4098 次，聚餐 + 刮刮乐缺失 0；寒假顺序 3078 次校验、缺抢票 / 年夜饭 0、顺序错 0；居家学期判定 0 违规；2022 年 5 月顺序校验 0 缺 unlock、0 顺序错；开局录取审计 lines 14、idLeak 0（稳录 / 压线 / 差一点 / 捡漏按专业参考线浮动）；旅游分级 S 5 / A 6 / B 6 / C 1 共 18。
+  - 对象线：事件 1137 次 / 379 局建立关系 / 372 局毕业照有对象。
+- **构建与端到端**：`npm run build` 成功（Adventure chunk 676.3 KB / gzip 251.8 KB）；`npm run build:tieba` 成功，贴吧单文件 `QDU-Adventure-Tieba.html` = 945.3 KB（967,948 字节，≤ 1 MB），JSON 25.3 KB，`node shared/verify.mjs` 全部通过。
 - **Playwright 移动端**：320 / 360 / 390px 简单版从「开始大学生活」走到毕业照 → 结局全流程 0 pageerror、0 横向溢出；「毕业照那天」4 人到场面板、排行榜提示、完整版入口均正常。贴吧单文件三宽度结局页「看看榜单 / 试试完整版 / 再走一遍」、榜单跳转、完整版挂载 0 报错。
-- **数值再平衡**：数据层累计脚本化重平衡 1171 条选项行 + 定向调整 238 处；本轮针对「全加选项」修复 34 个高影响事件（s3_intern、s3_choice、s4_kaoyan_apply、s4_exam、m_clinical_fair、m_econ_bank、m_chinese_career、m_english_trade、m_pharm_rd、m_electrical_career、m_edu_teacher、m_grad_ticket_follow、m_kaoyan_retest、m_kaoyan_adjust、m_baoyan_result、m_baoyan_fallback、dorm_plan、dorm_conflict_*、cal_holiday_trip、cal_midautumn、cal_national_day、cal_job_hunt、cal_attendance_talk、fl_mayday_normal、fl_home_*、flm_*、r_tutor、r_city、r_campus_run、tour_laoshan、vac_*、now_scooter*、life_weekend 等），审计第 8 项 0 告警。
+- **数值再平衡**：数据层累计脚本化重平衡 1171 条选项行 + 定向调整 238 处；先针对「三属性以上全加」修复 34 个高影响事件（s3_intern、s3_choice、s4_kaoyan_apply、s4_exam、m_clinical_fair、m_econ_bank、m_chinese_career、m_english_trade、m_pharm_rd、m_electrical_career、m_edu_teacher、m_grad_ticket_follow、m_kaoyan_retest、m_kaoyan_adjust、m_baoyan_result、m_baoyan_fallback、dorm_plan、dorm_conflict_*、cal_holiday_trip、cal_midautumn、cal_national_day、cal_job_hunt、cal_attendance_talk、fl_mayday_normal、fl_home_*、flm_*、r_tutor、r_city、r_campus_run、tour_laoshan、vac_*、now_scooter*、life_weekend 等）；再把标准收紧到双属性并补修 38 个无代价选项（查分拉室友、驾照再等等、假期不练、毕业门票不抽、送名额、宿舍看直播、推免后不折腾、小吧主挂名、外卖去食堂、校易行走路、综测随便填、对象写备忘录、618 不买、家里要钱、驾照学分不申报、入党观望、搬宿舍卖书、18 条生活快讯），审计第 8 项 0 告警。
 - **去重与快讯**：所有非机制事件全局一次性（`eventSeenKey` 直接返回裸事件 id；`repeatable` 已废弃）；`DetailGame.vue` 的 `applyChoice` 与 `skipEvent` 均按 `eventSeenKey` 记录；`simulate-adventure.mjs` 去重检测与之一致（排除社交月聚餐 / 刮刮乐变体）；快讯池 63 条，假期快讯只从 vacation / home / season 池抽取。
