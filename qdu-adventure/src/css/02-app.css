@@ -1318,3 +1318,42 @@ body.dark .classic-choice { background: rgba(255, 255, 255, .05); }
   .ending-grid { grid-template-columns: 1fr; }
   .book-hero .ring-wrap { display: none; }
 }
+
+/* ---------- 首页青大冷知识（轮换） ---------- */
+.campus-fact-section { margin-top: 14px; }
+.campus-fact {
+  position: relative;
+  padding: 14px 15px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(280px 120px at 100% 0%, rgba(245, 158, 11, 0.14), transparent 65%),
+    linear-gradient(140deg, rgba(27, 102, 201, 0.1), rgba(255, 255, 255, 0.5));
+  overflow: hidden;
+}
+body.dark .campus-fact {
+  background:
+    radial-gradient(280px 120px at 100% 0%, rgba(251, 191, 36, 0.12), transparent 65%),
+    linear-gradient(140deg, rgba(96, 165, 250, 0.13), rgba(255, 255, 255, 0.03));
+}
+.cf-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cf-badge {
+  font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--mint);
+  background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px;
+}
+.cf-idx { font-size: 10px; color: var(--muted); flex: none; }
+.cf-title { display: block; margin: 9px 0 4px; font-size: 15px; line-height: 1.45; color: var(--text); }
+.cf-text { margin: 0; font-size: 12px; line-height: 1.8; color: var(--sub); word-break: break-word; }
+.cf-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.cf-tag { font-size: 10px; color: var(--muted); }
+.cf-next {
+  appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--mint);
+  font-family: inherit; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+  cursor: pointer; flex: none;
+}
+.cf-next:active { transform: scale(0.96); }
+
+/* ---------- 简单版结局海报弹窗 ---------- */
+.classic-poster-img { display: block; width: 100%; border-radius: 14px; margin-top: 4px; background: #0a2a58; }
+.modal-actions.poster-actions { flex-wrap: wrap; }
+.modal-actions.poster-actions .a-btn { flex: 1 1 42%; min-width: 0; }

@@ -24,6 +24,22 @@
   var VERSION = '1.1.4'
   var SHARE_IMG = 'https://iceoftea.github.io/QDU-Nav/adventure-icon.png'
 
+  /* 青大冷知识 / 生存指南：来自青大贴吧、小红书校园帖与公开信息整理
+     （剑湖鸿雁与龙舟队、两校区食堂与快递点、2025 年 9 月 7566 台空调、
+      青大路红绿灯与浮山爬坡、麦岛地铁 / 青岛站 / 青岛北站、学分制收费与住宿档位等） */
+  var CAMPUS_FACTS = [
+    { tag: '剑湖日常', title: '剑湖不只有「鸭」', text: '金家岭校区的剑湖里有鸿雁、大白鹅和鱼，偶尔还能看到龙舟队在水面训练。大家嘴上叫「剑湖鸭」，喂面包时记得别喂太多。' },
+    { tag: '食堂地图', title: '两个校区，各有各的食堂', text: '浮山校区有仁园、滢园、莘园、泓园、浏园、浩园，还有敏行楼 / 国际餐厅和清真餐厅；金家岭校区有一餐（水上餐厅）、二餐（风味）、三餐（清真）和四餐。' },
+    { tag: '宿舍升级', title: '空调是 2025 年才全覆盖的', text: '2025 年 9 月，学校完成 7566 台空调安装，学生宿舍实现空调全覆盖。2022 级正好在大四上吹上，2021 级毕业前只赶上施工，之前全靠风扇和勇气。' },
+    { tag: '早八生存', title: '东西院之间要等红绿灯', text: '东西院之间的青大路有红绿灯，早八站在路口等灯是很多人的共同记忆。浮山校区依山而建，从宿舍到教学楼常要爬坡，记得给走路留足时间。' },
+    { tag: '交通攻略', title: '回家别买错火车站', text: '浮山校区离麦岛地铁站近，进城去台东、栈桥都方便。买火车票优先看青岛站 / 青岛北站，别手滑买到青岛西站——离学校是真的远。' },
+    { tag: '经济口径', title: '学费与住宿费的真实档位', text: '青大 2020 年起实行学分制收费：专业注册学费 400–2300 元/年 + 100 元/学分，住宿费按 500 / 800 / 1000 元三档。游戏里为方便记账，统一按学费 5500 + 住宿 1000 的简化口径计算。' },
+    { tag: '图书馆', title: '刷脸进馆，座位要预约', text: '图书馆进出刷脸 / 刷卡，考试周的座位要提前预约。靠窗的位置最抢手，闭馆前十分钟广播一响，整层楼会同时开始收拾书包。' },
+    { tag: '快递', title: '取快递也得爬坡', text: '浮山校区在西院快递大厅取件，金家岭校区在西院菜鸟驿站。开学季包裹能堆到门口，错峰去取能少排二十分钟队。' },
+    { tag: '散步地图', title: '湖不止剑湖一个', text: '除了金家岭的剑湖，浮山校区还有慧湖。湖边背书、散步的人很多，傍晚风大，记得带件外套。' },
+    { tag: '宿舍记忆', title: '宿舍楼的名字', text: '汇园、滢园、泓园、浏园、浩园，还有松山公寓、浮山公寓……大二从金家岭搬到浮山那一年，打包箱永远比行李多。' }
+  ]
+
   var K = {
     state: 'qdu_adv_detail_v1',
     meta: 'qdu_adv_detail_meta_v1',
@@ -49,6 +65,9 @@
     gameMounted: false,
     classicMounted: false,
     classicState: null,
+    factIndex: 0,
+    classicPosterCanvas: null,
+    classicPosterUrl: '',
     fbCat: 'memory',
     fbCtx: null,
     toastTimer: null
@@ -381,6 +400,46 @@
     close: function () {
       if (this.has('closePage')) { try { this.sdk.closePage(); return true } catch (e) { /* noop */ } }
       return false
+    },
+    saveImage: function (dataUrl, fileName) {
+      return new Promise(function (resolve) {
+        if (TB.has('saveImage')) {
+          try {
+            TB.sdk.saveImage({
+              imgUrl: dataUrl,
+              success: function () { toast('已保存到相册'); resolve(true) },
+              fail: function () { toast('保存失败，可长按图片保存'); resolve(false) }
+            })
+            return
+          } catch (e) { /* 回退到下载 */ }
+        }
+        try {
+          var a = document.createElement('a')
+          a.href = dataUrl
+          a.download = fileName || 'qdu-adventure-poster.jpg'
+          document.body.appendChild(a)
+          a.click()
+          a.remove()
+          toast('已开始下载图片')
+          resolve(true)
+        } catch (e) { toast('保存失败，可长按图片保存'); resolve(false) }
+      })
+    },
+    publishCanvasPost: async function (canvas, opts) {
+      if (!this.has('publishCanvasPost')) return false
+      try {
+        await this.callAsync('publishCanvasPost', Object.assign({ canvas: canvas }, opts || {}))
+        return true
+      } catch (e) {
+        toast('发帖失败：' + ((e && e.message) || '请重试'))
+        return false
+      }
+    },
+    invite: function () {
+      if (this.has('inviteFriends')) {
+        try { this.call('inviteFriends', { url_query: { target_page: 'index' } }); return true } catch (e) { /* noop */ }
+      }
+      return false
     }
   }
 
@@ -699,6 +758,15 @@
       })
       return true
     }
+    window.__QDU_ADV_SAVE_IMAGE__ = function (dataUrl, fileName) {
+      return TB.saveImage(dataUrl, fileName)
+    }
+    window.__QDU_ADV_PUBLISH_CANVAS__ = function (canvas, opts) {
+      return TB.publishCanvasPost(canvas, opts).then(function (ok) {
+        if (!ok) toast('端外不支持直接发帖，已复制文案并准备保存图片')
+        return ok
+      })
+    }
   }
 
   /* ---------- 路由 ---------- */
@@ -824,7 +892,10 @@
         '<div class="classic-attrs">' + ['study', 'social', 'body', 'mind'].map(function (k) { return classicAttrBar(k, attrs[k] || 0) }).join('') + '</div>' +
         '<div class="classic-grad"><h3>毕业照那天</h3><p class="classic-grad-lead">' + esc(gradLead) + '</p>' + gradHtml + '</div>' +
         '<div class="classic-tip">本局已上榜：结局图鉴榜与完成度榜已更新。简单版已解锁 ' + got + ' / ' + CLASSIC_TOTAL + ' 个结局，和完整版一起计数。</div>' +
-        '<div class="classic-actions"><button class="a-btn primary block" data-act="go-rank">看看榜单</button>' +
+        '<div class="classic-actions"><button class="a-btn primary block" data-act="classic-poster">🖼️ 生成结局海报</button>' +
+        '<button class="a-btn ghost block" data-act="classic-share">分享这个结局</button>' +
+        '<button class="a-btn ghost block" data-act="classic-invite">邀请同学来测测</button>' +
+        '<button class="a-btn ghost block" data-act="go-rank">看看榜单</button>' +
         '<button class="a-btn ghost block" data-act="go-game">试试完整版</button>' +
         '<button class="a-btn ghost block" data-act="classic-restart">再走一遍简单版</button></div></div></div>'
     }
@@ -908,7 +979,177 @@
     writeJson(K.best, best)
     GameScore.submit('adventure-endings', count, '结局 ' + count + '/' + TOTAL_ENDING + ' · 简单版')
     GameScore.submit('adventure-complete', Math.max(1, completion), '完成度 ' + completion + '% · 简单版')
+    submitNativeRank(count, 0, completion)
     scheduleCloud(true)
+  }
+
+  /* ---------- 简单版：结局海报 / 分享 / 邀请（SDK 优先，端外降级） ---------- */
+  function classicShareText() {
+    var st = App.classicState || {}
+    var e = classicEndingMeta(st.ending)
+    var attrs = st.attrs || {}
+    var comp = classicCompanions(st).map(function (p) { return p.name })
+    return '我在《青大模拟器》简单版解锁了「' + e.title + '」\n' +
+      '学业 ' + (attrs.study || 0) + ' · 社交 ' + (attrs.social || 0) + ' · 体力 ' + (attrs.body || 0) + ' · 心态 ' + (attrs.mind || 0) + '\n' +
+      (comp.length ? '毕业照：' + comp.join('、') + '来了\n' : '') +
+      '四章文字冒险 · 12 个结局，来测测你的青大四年。'
+  }
+  function drawClassicPoster(st, e) {
+    var attrs = st.attrs || {}
+    var comp = classicCompanions(st)
+    var gradLead = classicGradLead(st.grad, comp.length)
+    var got = readClassicEndings().length
+    var W = 1080, H = 1440
+    var canvas = document.createElement('canvas')
+    canvas.width = W
+    canvas.height = H
+    var ctx = canvas.getContext('2d')
+    function rr(x, y, w, h, r) {
+      var rad = Math.min(r, w / 2, h / 2)
+      ctx.beginPath()
+      ctx.moveTo(x + rad, y)
+      ctx.arcTo(x + w, y, x + w, y + h, rad)
+      ctx.arcTo(x + w, y + h, x, y + h, rad)
+      ctx.arcTo(x, y + h, x, y, rad)
+      ctx.arcTo(x, y, x + w, y, rad)
+      ctx.closePath()
+    }
+    function txt(text, x, y, size, weight, color, align) {
+      ctx.font = weight + ' ' + size + 'px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif'
+      ctx.fillStyle = color
+      ctx.textAlign = align || 'left'
+      ctx.textBaseline = 'alphabetic'
+      ctx.fillText(String(text == null ? '' : text), x, y)
+    }
+    function wrap(text, maxW, maxLines) {
+      var rows = [], line = ''
+      var chars = String(text || '').split('')
+      for (var i = 0; i < chars.length; i++) {
+        var ch = chars[i]
+        if (ctx.measureText(line + ch).width > maxW && line) {
+          rows.push(line); line = ch
+          if (rows.length >= maxLines) break
+        } else line += ch
+      }
+      if (line && rows.length < maxLines) rows.push(line)
+      if (rows.length === maxLines && chars.join('').length > rows.join('').length + 2) {
+        rows[maxLines - 1] = rows[maxLines - 1].slice(0, -1) + '…'
+      }
+      return rows
+    }
+    var bg = ctx.createLinearGradient(0, 0, 0, H)
+    bg.addColorStop(0, '#0a2a58'); bg.addColorStop(0.55, '#144a8f'); bg.addColorStop(1, '#071b36')
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, W, H)
+    ctx.beginPath(); ctx.arc(900, 160, 320, 0, Math.PI * 2); ctx.fillStyle = 'rgba(147,197,253,0.16)'; ctx.fill()
+    ctx.beginPath(); ctx.arc(140, 1270, 290, 0, Math.PI * 2); ctx.fillStyle = 'rgba(251,191,36,0.10)'; ctx.fill()
+    txt('青岛大学 · 非官方校园同人', 76, 84, 25, '600', 'rgba(224,242,254,0.78)')
+    txt('QDU SIMULATOR · 简单版', W - 76, 84, 25, '700', 'rgba(147,197,253,0.92)', 'right')
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'
+    ctx.fillRect(76, 110, W - 152, 2)
+    ctx.font = '700 27px "PingFang SC", "Microsoft YaHei", sans-serif'
+    var label = '简单版 · 四章结局'
+    var labelW = ctx.measureText(label).width + 48
+    rr(76, 152, labelW, 54, 27); ctx.fillStyle = 'rgba(96,165,250,0.26)'; ctx.fill()
+    txt(label, 76 + labelW / 2, 189, 27, '700', '#dbeafe', 'center')
+    txt('已解锁 ' + got + ' / ' + CLASSIC_TOTAL + ' 个结局', W - 76, 189, 27, '600', 'rgba(253,230,138,0.95)', 'right')
+    txt(e.emoji || '🎒', W / 2, 390, 136, '400', '#ffffff', 'center')
+    ctx.font = '800 78px "PingFang SC", "Microsoft YaHei", sans-serif'
+    var tSize = 78
+    while (ctx.measureText(e.title || '').width > 900 && tSize > 44) {
+      tSize -= 4
+      ctx.font = '800 ' + tSize + 'px "PingFang SC", "Microsoft YaHei", sans-serif'
+    }
+    txt(e.title || '青大结局', W / 2, 490, tSize, '800', '#ffffff', 'center')
+    ctx.fillStyle = 'rgba(253,230,138,0.85)'
+    ctx.fillRect(W / 2 - 44, 518, 88, 4)
+    ctx.font = '500 30px "PingFang SC", "Microsoft YaHei", sans-serif'
+    var rows = wrap(e.desc || '', 912, 6)
+    rows.forEach(function (row, i) { txt(row, 84, 584 + i * 48, 30, '500', 'rgba(226,239,255,0.9)') })
+    var y = 584 + rows.length * 48 + 22
+    var pts = [
+      '毕业照：' + (comp.length ? comp.map(function (p) { return p.emoji + ' ' + p.name }).join(' · ') : '📷 一个人'),
+      gradLead,
+      '四章走过 ' + (st.log || []).length + ' 个选择 · 这是第 ' + got + ' 个收录的结局'
+    ]
+    pts.forEach(function (s) {
+      ctx.beginPath(); ctx.arc(94, y - 9, 5, 0, Math.PI * 2); ctx.fillStyle = '#fbbf24'; ctx.fill()
+      ctx.font = '600 27px "PingFang SC", "Microsoft YaHei", sans-serif'
+      var t = s
+      while (ctx.measureText(t).width > 880 && t.length > 4) t = t.slice(0, -2)
+      if (t !== s) t = t.slice(0, -1) + '…'
+      txt(t, 114, y, 27, '600', 'rgba(219,234,254,0.92)')
+      y += 42
+    })
+    var attrList = [['study', '学业'], ['social', '社交'], ['body', '体力'], ['mind', '心态']]
+    var cw = 196, gap = 14
+    var sx = (W - (cw * 4 + gap * 3)) / 2
+    var cy = 1168
+    attrList.forEach(function (a, i) {
+      var x = sx + i * (cw + gap)
+      rr(x, cy, cw, 92, 18); ctx.fillStyle = 'rgba(255,255,255,0.09)'; ctx.fill()
+      txt(a[1], x + cw / 2, cy + 34, 23, '600', 'rgba(191,219,254,0.82)', 'center')
+      txt(clamp(attrs[a[0]] || 0, 0, 100), x + cw / 2, cy + 76, 36, '800', '#ffffff', 'center')
+    })
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'
+    ctx.fillRect(76, 1302, W - 152, 2)
+    txt('简单版四章 · ' + CLASSIC_TOTAL + ' 个结局 · 与完整版一起计数', W / 2, 1350, 25, '600', 'rgba(219,234,254,0.85)', 'center')
+    txt('来青大模拟器，把四年读得更细一点 · 故事纯属虚构', W / 2, 1396, 24, '600', 'rgba(253,230,138,0.82)', 'center')
+    return canvas
+  }
+  function openClassicPoster() {
+    var st = App.classicState
+    if (!st || !st.done) return
+    var e = classicEndingMeta(st.ending)
+    try {
+      App.classicPosterCanvas = drawClassicPoster(st, e)
+      App.classicPosterUrl = App.classicPosterCanvas.toDataURL('image/jpeg', 0.92)
+    } catch (err) { toast('海报生成失败，可直接分享文案'); return }
+    TB.haptic()
+    openModal(
+      '<h3>🖼️ 简单版结局海报</h3>' +
+      '<p class="modal-sub">3:4 · 1080×1440 · 可保存到相册或直接发到贴吧</p>' +
+      '<img class="classic-poster-img" src="' + App.classicPosterUrl + '" alt="简单版结局海报">' +
+      '<div class="modal-actions poster-actions">' +
+      '<button class="a-btn primary" data-act="classic-poster-save">保存图片</button>' +
+      '<button class="a-btn" data-act="classic-poster-pub">发到贴吧</button>' +
+      '<button class="a-btn ghost" data-act="classic-invite">邀请同学</button>' +
+      '<button class="a-btn ghost" data-act="close-modal">关闭</button>' +
+      '</div>' +
+      '<div class="modal-note">在贴吧 App 内可保存到相册或带图发帖；端外会下载图片，也可复制文案分享。</div>'
+    )
+  }
+  function saveClassicPoster() {
+    if (!App.classicPosterUrl) return
+    TB.saveImage(App.classicPosterUrl, 'qdu-adventure-classic-poster.jpg')
+  }
+  function publishClassicPoster() {
+    var canvas = App.classicPosterCanvas
+    if (!canvas) return
+    var e = classicEndingMeta(App.classicState && App.classicState.ending)
+    TB.publishCanvasPost(canvas, {
+      title: '【青大模拟器】简单版结局「' + e.title + '」',
+      content: '四章文字冒险走完了。来青大模拟器测测你的四年会通向哪里。',
+      url_query: { target_page: 'index' }
+    }).then(function (ok) {
+      if (ok) { toast('已打开贴吧发帖页'); closeModal(); return }
+      copyText(classicShareText()).then(function () { toast('已复制文案，保存图片后去贴吧发帖吧') })
+    })
+  }
+  function shareClassicEnding() {
+    var st = App.classicState
+    if (!st || !st.done) return
+    var e = classicEndingMeta(st.ending)
+    var text = classicShareText()
+    TB.share({ title: '青大模拟器 · ' + e.title, desc: text.slice(0, 220), img: SHARE_IMG, url_query: { target_page: 'index' } }).then(function (ok) {
+      if (!ok) copyText(text).then(function () { toast('结局文案已复制，去贴吧分享吧') })
+    })
+  }
+  function inviteClassic() {
+    if (TB.invite()) { toast('已唤起贴吧邀请，喊同学来走四年'); return }
+    var e = classicEndingMeta(App.classicState && App.classicState.ending)
+    var text = '我在《青大模拟器》简单版解锁了「' + e.title + '」。四章文字冒险，来测测你的青大四年。'
+    copyText(text).then(function (ok) { toast(ok ? '邀请文案已复制，去贴吧发给同学吧' : '复制失败，请手动分享') })
   }
 
   /* ---------- 页面：品牌 / 导航 ---------- */
@@ -976,6 +1217,25 @@
       '</div>'
   }
 
+  /* ---------- 首页青大冷知识（轮换） ---------- */
+  function factInner(i) {
+    var f = CAMPUS_FACTS[i] || CAMPUS_FACTS[0]
+    return '<div class="cf-head"><span class="cf-badge">青大冷知识</span><span class="cf-idx">' + (i + 1) + ' / ' + CAMPUS_FACTS.length + '</span></div>' +
+      '<b class="cf-title">' + esc(f.title) + '</b>' +
+      '<p class="cf-text">' + esc(f.text) + '</p>' +
+      '<div class="cf-foot"><span class="cf-tag">' + esc(f.tag) + '</span><button class="cf-next" data-act="next-fact">换一条 ↻</button></div>'
+  }
+  function factCard() {
+    var i = ((Number(App.factIndex) || 0) % CAMPUS_FACTS.length + CAMPUS_FACTS.length) % CAMPUS_FACTS.length
+    return '<section class="section campus-fact-section"><div class="campus-fact" id="campus-fact">' + factInner(i) + '</div></section>'
+  }
+  function nextFact() {
+    App.factIndex = ((Number(App.factIndex) || 0) + 1) % CAMPUS_FACTS.length
+    var box = $('#campus-fact')
+    if (box) box.innerHTML = factInner(App.factIndex)
+    TB.haptic()
+  }
+
   function homeView() {
     var meta = readMeta()
     var best = readBest()
@@ -1021,6 +1281,7 @@
         '</div>' +
       '</section>' +
       feedbackBanner() +
+      factCard() +
       (state && state.started ? '<div class="section">' + resumeCard(state) + '</div>' : '') +
       '<section class="section simple-section">' +
         '<div class="section-head"><h2>换一种玩法</h2><span>轻量文字版</span></div>' +
@@ -1349,7 +1610,10 @@
       writeJson(K.best, {
         endings: Math.max(0, Number(obj.best.endings) || 0),
         money: Math.max(0, Number(obj.best.money) || 0),
-        completion: Math.max(0, Number(obj.best.completion) || 0)
+        completion: Math.max(0, Number(obj.best.completion) || 0),
+        salary: Math.max(0, Number(obj.best.salary) || 0),
+        kaoyan: Math.max(0, Number(obj.best.kaoyan) || 0),
+        baoyan: Math.max(0, Number(obj.best.baoyan) || 0)
       })
     }
     closeModal()
@@ -1564,6 +1828,12 @@
       case 'go-game': go('game'); break
       case 'classic-start': classicStart(); break
       case 'classic-restart': classicStart(); break
+      case 'classic-poster': openClassicPoster(); break
+      case 'classic-poster-save': saveClassicPoster(); break
+      case 'classic-poster-pub': publishClassicPoster(); break
+      case 'classic-share': shareClassicEnding(); break
+      case 'classic-invite': inviteClassic(); break
+      case 'next-fact': nextFact(); break
       case 'go-home': go('home'); break
       case 'go-book': go('book'); break
       case 'go-rank': go('rank'); break
@@ -1682,6 +1952,7 @@
     setupBridge()
     bindEvents()
     App.cloudAt = Number((readJson(K.cloud, {}) || {}).at) || 0
+    App.factIndex = Math.floor(Math.random() * CAMPUS_FACTS.length)
     if (TB.isInApp) {
       try { await pullCloud(false) } catch (e) { /* noop */ }
     }
